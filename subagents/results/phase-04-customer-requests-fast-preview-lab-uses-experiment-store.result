@@ -1,0 +1,6 @@
+STATUS: succeeded
+SUMMARY: Fast Preview Lab wrote a concrete experiment-store customer request covering library integration, save/read APIs, durability, events, and Minecraft Lab handoff.
+DETAILS:
+Filled only the Middle Third of packages/datastore/experiment-store/customers/fast-preview-lab.md.
+Phase 03 had not expanded the producer-understanding section or the product specs; the request was written from Fast Preview Lab using the selected slice-up, founder vision, stub interfaces, and customer-first durability rules.
+Preferred consumption is an in-process library on a shared storePath, with a local service noted only if multi-process library locking cannot be made safe.
