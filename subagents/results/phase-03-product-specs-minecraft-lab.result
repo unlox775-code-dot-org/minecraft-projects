@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Expanded the Minecraft Lab product spec, README, and founder producer-understanding; left customer-request and producer-response as TODO.
+DETAILS:
+Wrote a complete unresolved initial product spec at apps/minecraft-lab/docs/specs/20261219180913-initial-minecraft-lab.md.
+Updated apps/minecraft-lab/README.md with kind, data ownership, screens, planning launch, interfaces, and durability.
+Filled the top third of apps/minecraft-lab/customers/founder.md. Sections 2 and 3 remain TODO placeholders.
+This app owns no durable production data. It has no Isolation Demo; minecraft-session remains the package-local launch demo.
+No files outside apps/minecraft-lab were edited except this required result file.
