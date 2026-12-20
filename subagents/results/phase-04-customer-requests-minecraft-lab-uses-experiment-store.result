@@ -1,0 +1,7 @@
+STATUS: succeeded
+SUMMARY: Wrote Minecraft Lab’s customer request for experiment-store as a library read/watch/session-pointer contract for Start Session, handoff, Session Status, and the agent CLI.
+DETAILS:
+Filled only section 2 of packages/datastore/experiment-store/customers/minecraft-lab.md.
+The request prefers importing experiment-store as an in-process library and data source, names screen-by-screen calls, and asks for packSnapshotPath, newest-first list, named missing-id failure, saveSessionPointer shapes, watch events, error classes, shared store path, durability, and Phase 06 testing hooks.
+Producer understanding and the Phase 05 response placeholder were left unchanged.
+No other product files were edited.
