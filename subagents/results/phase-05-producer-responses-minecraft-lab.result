@@ -1,0 +1,9 @@
+STATUS: succeeded
+SUMMARY: Filled Minecraft Lab’s founder producer response and updated the unresolved app spec and README to that contract.
+DETAILS:
+Filled only section 3 of apps/minecraft-lab/customers/founder.md. Section 2 stayed a Phase 04 placeholder because no founder-request agent was assigned; the response answers the standing founder needs from section 1, the founder vision, Alternative B, and Minecraft Lab’s Phase 04 requests to minecraft-session, experiment-store, and worldgen-files.
+Accepted: Start Session with latest Experiment, pack-folder start, decimal-string seeds, required pack inspection, client or server, spectator button, queued Start, named missing Experiment, explicit EULA, session history pointers, and the agent CLI.
+Rejected: biome authoring, Fast Preview, silent pack substitution, hidden fixtures, founder-side serialization, redistributing game files, and an Isolation Demo for this app.
+Updated apps/minecraft-lab/docs/specs/20261219180913-initial-minecraft-lab.md and apps/minecraft-lab/README.md. Spec Status remains unresolved until Phase 06.
+Open questions that do not change founder behavior: shared store path, exact inspection export name, vanilla launch token, session survival across lab restart, Minecraft release id, producer time budgets, optional cancelQueuedSession, handoff URL, and packContentHash.
+No product files outside apps/minecraft-lab were edited except this required result file.
