@@ -294,4 +294,106 @@ If the producer cannot offer a folder inventory without `biomeName`, say so in t
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This response is written from `packages/lib/worldgen-files` for `packages/datastore/experiment-store`. The store remains the durable authority. This package writes a caller-chosen pack folder and returns. The store copies bytes, keeps the snapshot, and owns save retries and idempotency.
+
+### Accepted integration
+
+experiment-store imports `packages/lib/worldgen-files` on `saveExperiment` and calls public reads. It does not call `writeBiomePack`. It does not own Vanilla Biome Cards.
+
+Frozen inventory name:
+
+```text
+inspectPack(minecraftVersion, packFolder, biomeName?)
+```
+
+`inventoryPackForSnapshot` is a planning alias for this same function. `biomeName` may be omitted. Isolation Demo sandbox Save, which only has a pack folder path, inventories that folder with no biome name.
+
+`minecraftVersion` is required on the function. The store may choose the version recorded by the local vanilla cache when its caller omitted one, and should say so in store telemetry.
+
+On success, `inspectPack` returns:
+
+- `ok: true`
+- `packFolder`, `minecraftVersion`
+- `writeState: "complete"`
+- `packMcmetaPresent: true`
+- `namespace`
+- `biomeNames` / `biomes`
+- `files`: authoritative copy list including `pack.mcmeta`, each with `path`, `kind`, `role`, `byteLength`, `sha256`
+- `loadable`
+- `missingReferences`
+- `packContentHash`
+- `failure: null`
+
+`files` excludes editor droppings, temp write files, and anything outside the pack folder. Paths are relative, use `/`, and stay inside `packFolder`.
+
+If the folder is `write-incomplete`, inspection returns that named state. The store does not copy that folder as a finished pack snapshot.
+
+### Supporting reads
+
+- `listVanillaBiomes` when the store wants biome ids and labels. Custom ids such as `workshop:steep_hills` return `source: pack`. An empty list on a custom pack is not success: `no-biome-files`.
+- `readPackFile` to confirm one inventoried path is readable before copy, or to inspect a source folder. A path outside the pack is permanent. A listed file that disappeared between inventory and copy names `path` and `packFolder`.
+- `explainBiomePack` remains available; `inspectPack` is the save-path inventory.
+- `readVanillaBiome` is not required on the save path.
+
+### Loadable false vs incomplete write
+
+A complete but unloadable pack (`loadable: false`, missing references named, files fully written) **may** be saved. The store keeps `loadable: false` and the missing ids. Minecraft Lab then refuses to start.
+
+An incomplete write is **not** saved as a finished pack snapshot.
+
+`vanilla-cache-missing`: if loadability cannot be decided without the cache, inspection still returns the copy list when the pack files themselves are readable, sets `loadable` unknown with a named reason, and names the missing cache. The store can still copy a complete pack the founder already has. A self-contained custom pack whose referenced ids all live inside the pack does not need the vanilla cache to decide loadability.
+
+### Concurrency and durability boundary
+
+Inventory and `readPackFile` are reads. They run concurrently with other reads of the same completed pack. If `writeBiomePack` is still writing that folder, inspection waits up to 30 seconds, then inventories the completed pack and sets `waitedForWrite: true`. Callers are not asked to serialize.
+
+This package does not keep the experiment list. After `writeBiomePack` returns, the caller owns the working folder. The store copies from a completed inspection, not from a folder still marked `write-incomplete`.
+
+Background sandbox cleanup never deletes or rewrites a caller-chosen pack folder the store is inventorying or copying, and never rejects the inventory call. Re-inventory of the store’s snapshot folder after copy is allowed. The snapshot path is just another pack folder. This package does not write the snapshot folder.
+
+The same inventory inputs against an unchanged completed pack return the same file list and the same hashes. Inventory does not mutate the pack folder.
+
+### Errors the store should map
+
+Permanent, do not save a finished pack snapshot: `pack-folder-missing`, `write-incomplete`, `version-mismatch`, `path-outside-pack`, file missing, unreadable file, `pack-mcmeta-missing`, `no-biome-files`, `unreadable-json`, `unreadable-pack`.
+
+`loadable: false` with named `missingReferences` is not by itself a reason to drop a complete file snapshot.
+
+Transient after this package’s time-bounded retry: `io-busy`, `write-wait-timeout`. The store keeps the save in its write queue and retries the same idempotency key.
+
+### Events
+
+The store does not subscribe to worldgen-files events to decide that a save happened. `pack-explained` and `pack-file-read` remain notifications the store may log. Sequence numbers start at 1.
+
+### Testing hooks
+
+Same fixtures as other customers, owned by this package:
+
+1. `fixtures/complete-hill-pack/` — loadable, inspect and copy.
+2. `fixtures/unloadable-missing-feature/` — complete files, `loadable: false`, missing id named.
+3. `fixtures/write-incomplete/` — inspection returns `write-incomplete`.
+4. Missing folder — `pack-folder-missing`.
+5. Path escape — `readPackFile` or inspect refuses `../`.
+6. Two inventories of the complete fixture return the same paths and sha256 values.
+7. Concurrent inventory of the completed fixture.
+8. Re-inventory of a copied snapshot folder returns the same file list and loadable flag.
+9. Headless `demo-agent inspect` / `list` / `explain` / `read-file` with no browser.
+
+### Rejected
+
+- Asking the store to call `writeBiomePack`.
+- Asking the store to own Vanilla Biome Cards.
+- Treating pack events as the save trigger.
+- Blind recursive folder copy with no inventory.
+- Copying from a folder still marked `write-incomplete`.
+- Requiring `biomeName` for snapshot inventory.
+
+### Tradeoffs
+
+Inventory-plus-copy is slower than a raw folder copy. A Biome Pack in this slice is JSON and `pack.mcmeta`, so the extra read is accepted. A durable experiment with the wrong file set is not.
+
+Guess notes are not fetched by the store. The caller passes them in notes if they should be saved.
+
+### Open questions
+
+None that block Phase 06.

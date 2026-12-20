@@ -592,4 +592,82 @@ Start off, and will not parse worldgen JSON as a second pack authority.
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This response is written from `packages/lib/worldgen-files` for `apps/minecraft-lab`. Minecraft Lab is accepted as an in-process library customer. Inspection is required before Start is enabled. This package never looks up an Experiment id and never invents a substitute pack.
+
+### Accepted integration
+
+Minecraft Lab imports `packages/lib/worldgen-files` into the local web app and the agent CLI, then calls:
+
+```text
+inspectPack(minecraftVersion, packFolder, biomeName?)
+listVanillaBiomes(minecraftVersion, packFolder)
+readPackFile(minecraftVersion, packFolder, relativePath)
+getVanillaGenerationSource(minecraftVersion)
+```
+
+`inspectPackForLaunch` is a planning alias for `inspectPack`. This is the same shared inspection chunk-sampler and minecraft-session call. `biomeName` may be omitted.
+
+`writeBiomePack` is not called on the main path. `readVanillaBiome` is not on the first required path.
+
+Start Session keys on `completeForLaunch`. That flag shares the same completeness check as `completeForGenerator` and `completeForSession`: `pack.mcmeta`, matching pack format, and the worldgen files the pack claims. A single readable biome file is not enough.
+
+Launch fields on the inspection result: `ok`, `readable`, `loadable`, `completeForLaunch`, `minecraftVersion`, `packFolder`, `packFormat`, `packContentHash`, `generationSource` (lab may also treat this as `packSource`), `biomes`, `biomeName`, `files`, `missingReferences`, `incompleteWrite`, `waitedForWrite`, `hillsChangeGeneration`, `failure`.
+
+### Pack folder kinds
+
+1. **Experiment pack snapshot.** Inspect as an ordinary pack folder. If the store cannot find the Experiment, that miss belongs to the store or to Minecraft Lab. This package only explains a folder it is given.
+2. **Founder-chosen pack folder.** Inspection reports completeness. Lab does not invent a replacement pack.
+3. **Vanilla launch source.** Vanilla card cache is not a legal launch `packFolder`. Lab and minecraft-session pass token `vanilla:<minecraftVersion>` from `getVanillaGenerationSource`. Vanilla launch uses the game jar’s own data with no overlay.
+4. **Not a silent default:** Isolation Demo sandbox packs, SAMPLE fixtures, or “latest folder in the vanilla cache.”
+
+A self-contained custom pack does **not** require the vanilla card cache. Missing cache blocks inspection only when a referenced vanilla id must be checked and the cache is absent. In that case `loadable` is unknown or false with `vanilla-cache-missing` named. A missing cache does not block a custom pack whose referenced ids all live inside the pack.
+
+### Layout, overlay, hash
+
+Same frozen layout as the other pack-folder customers. Targeted release **26.4.1**, data pack format **129.0**. A biome-file-only overlay is `completeForLaunch` when it is a legal datapack Minecraft can enable. In-game hills change only when noise settings or density functions are overridden; `hillsChangeGeneration` reports that.
+
+Hash algorithm matches the shared contract. Two inspections of an unchanged completed pack return the same hash. A rewrite returns a new hash. Reopen re-inspects and records the new hash, or refuses if the folder is gone.
+
+Minecraft Lab still re-inspects the snapshot folder immediately before Start, even when the store recorded `loadable` at snapshot time.
+
+### Timing, errors, concurrency
+
+Inspection of a normal pack folder returns within 15 seconds. In-flight write wait is up to 30 seconds, then `write-wait-timeout`. `io-busy` is retried by this package with time-bounded backoff. Lab is not asked to “retry once.” Sandbox cleanup never rejects inspection of a caller-chosen folder, including an experiment-store snapshot folder.
+
+Permanent codes: `pack-folder-missing`, `version-mismatch`, `unreadable-pack`, `unreadable-json`, `pack-mcmeta-missing`, `biome-not-found`, `missing-feature`, `missing-reference`, `write-incomplete`, `no-biome-files`, `not-a-datapack`, `requires-loader`, `vanilla-cache-missing` only when inspection needed the cache, `path-outside-pack`, `permission-denied`.
+
+Transient codes: `io-busy`, `write-wait-timeout`.
+
+`loadable: false` on a complete snapshot is still a saved Experiment. Lab refuses to start and keeps the missing ids visible.
+
+Forbidden producer contracts stay forbidden: reject inspection and tell the founder to click again; retry once then move on; require serialization with Fast Preview Lab writes; drop inspection because sandbox cleanup is running; return success for a missing folder by substituting another pack.
+
+### Testing hooks
+
+Lab integration tests call the public library, not a private JSON parser. Entry points:
+
+```sh
+make -C packages/lib/worldgen-files demo-agent ARGS="inspect --version 26.4.1 --pack packages/lib/worldgen-files/fixtures/complete-hill-pack"
+make -C packages/lib/worldgen-files demo-agent ARGS="inspect --version 26.4.1 --pack packages/lib/worldgen-files/fixtures/unloadable-missing-feature"
+```
+
+Fixtures owned here: `complete-hill-pack`, `unloadable-missing-feature`, `write-incomplete`, `version-mismatch`. Also: omitted biome name still returns biomes, loadable, and missing references; concurrent inspection; inspection during write; snapshot folder re-read after a byte-identical copy.
+
+### Rejected
+
+- Disk reads only, with Minecraft as the first report.
+- Trusting store metadata without re-inspecting the snapshot folder.
+- `writeBiomePack` on the Minecraft Lab main path.
+- Vanilla Biome Card as Minecraft Lab’s first screen.
+- Hidden default pack path.
+- Blocking a self-contained custom pack on a missing vanilla card cache.
+
+### Tradeoffs
+
+One shared `inspectPack` serves launch, generation, session, and snapshot customers. Minecraft Lab can show the same completeness, hash, and missing ids minecraft-session will use at start.
+
+`generationSource: experiment-snapshot` is returned when lab passes `sourceHint: "experiment-snapshot"`. Otherwise the snapshot folder inspects as `custom-pack`. Lab already knows when it loaded an Experiment.
+
+### Open questions
+
+None that block Phase 06.

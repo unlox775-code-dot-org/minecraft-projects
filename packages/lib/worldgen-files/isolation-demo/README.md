@@ -15,10 +15,11 @@ The demo calls the same public functions production customers call. It does not 
 - Orientation: landscape / desktop
 - Project shape: this `isolation-demo/` folder inside the package
 
-Launch planning command:
+Launch planning commands:
 
 ```sh
 make -C packages/lib/worldgen-files demo
+make -C packages/lib/worldgen-files demo-agent
 ```
 
 ## Tabs
@@ -41,6 +42,6 @@ Minecraft version, pack folder, biome name, biome idea, base biome. Vanilla cach
 
 ## Agent path
 
-The same operations are callable without the page. Pack files and biome cards are the inspectable output. No PNG is required.
+`demo-agent` calls the same public functions, including `inspectPack`, without the page. Pack files, biome cards, and inspection JSON are the inspectable output. No PNG is required.
 
 Phase 06 builds the runnable demo from `docs/specs/20261219180913-initial-worldgen-files.md`.

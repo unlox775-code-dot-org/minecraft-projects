@@ -318,4 +318,93 @@ Accept Fast Preview Lab as an in-process library customer. Keep list, read, writ
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This response is written from `packages/lib/worldgen-files` for `apps/fast-preview-lab`. Fast Preview Lab is accepted as an in-process library customer. This package supplies list, read, write, explain, inspect, and one-file reads. The app owns screens, navigation, 3D drawing, and the AI-assisted guess-and-check loop.
+
+### Accepted integration
+
+Preferred integration is accepted: import `packages/lib/worldgen-files` in the app server process. The app does not embed this Isolation Demo, does not call this package as a required separate HTTP service, and does not re-parse Minecraft JSON.
+
+Public operations for this customer:
+
+```text
+listVanillaBiomes(minecraftVersion, packFolder)
+readVanillaBiome(minecraftVersion, biomeName, packFolder)
+writeBiomePack({ minecraftVersion, packFolder, biomeIdea, biomeName?, namespace?, baseBiome? })
+explainBiomePack(minecraftVersion, packFolder, biomeName?)
+inspectPack(minecraftVersion, packFolder, biomeName?)
+readPackFile(minecraftVersion, packFolder, relativePath)
+getVanillaCacheStatus(minecraftVersion)
+getVanillaGenerationSource(minecraftVersion)
+```
+
+Every call returns a result object. Failures carry `kind`, `code`, `message`, and version / folder / biome / path / missing ids when known. Results echo `minecraftVersion`, `packFolder`, and `biomeName` when those inputs exist, so the app can drop a stale card.
+
+### Screen mapping
+
+| App surface | Operations |
+| --- | --- |
+| Vanilla Biomes | `listVanillaBiomes`, `readVanillaBiome`, `readPackFile`, `getVanillaCacheStatus` |
+| New Idea | `writeBiomePack`, `explainBiomePack`, `inspectPack`, `readPackFile`; optional `readVanillaBiome` on the written biome |
+| Preview / Seed Sweep | `inspectPack` or `explainBiomePack` before generate; `readPackFile` if a failure names a path |
+| Experiments reopen | `inspectPack`, `explainBiomePack`, `readPackFile`, `readVanillaBiome` on the store snapshot folder |
+| Setup | `getVanillaCacheStatus`; missing cache is also a permanent `listVanillaBiomes` failure |
+| Agent path | The same operations, no browser |
+
+Search stays a client-side filter over names and labels. `listVanillaBiomes` returns every biome in the chosen folder.
+
+### Confirmed contract points
+
+- `readPackFile` is a public operation.
+- `readVanillaBiome` works on a **custom pack folder** as well as the vanilla cache. The function name stays `readVanillaBiome`.
+- `writeBiomePack` accepts optional destination `biomeName` and optional `namespace`. Default namespace is `workshop`. If the founder leaves the name empty, this package derives a namespaced id from the idea or base biome and returns the id that was written.
+- `explainBiomePack` accepts an omitted `biomeName` when the pack contains one custom biome. If `biomeName` is omitted and the pack has several biomes, the result includes the biome list and either explains the pack as a folder or fails with `biome-name-required` and the names present. Preview preflight should call `inspectPack`, which never requires a biome name.
+- `packContentHash` is returned on a completed write, explain, and inspect.
+- `writeBiomePack` returns `namespace`, `packContentHash`, and `waitedBecause` when the write was queued behind an earlier write to the same folder.
+- Missing cache is `vanilla-cache-missing` with version and expected path. This package never silently returns a fixture biome list as success.
+- First-version write path stays a deterministic guesser with guess notes. `proposeBiomePack` remains an app-owned loop.
+
+First-version guess order stays: resolve base biome, copy and rewrite contributing files, apply steeper / closer / grass-on-top phrases, write a loadable datapack for 26.4.1, run inspect/explain, and fail the write if a referenced id is missing. Uninterpreted wording stays visible.
+
+A failed write does not replace a previously saved Experiment. This package has no pack undo API. Clear does not delete the working folder or a saved snapshot.
+
+### Timing, concurrency, events
+
+- List and card reads return within 15 seconds including IO retries.
+- Write pack may take up to 30 seconds. New Idea can show writing from the moment the call is accepted. A second Write pack to the same folder is queued, not rejected, and `waitedBecause` says so.
+- A read during a write waits or returns the last complete pack and says which. After 30 seconds: transient `write-wait-timeout`.
+- Transient `io-busy` is retried by this package with time-bounded backoff.
+- Background sandbox cleanup never rejects a list, read, write, inspect, or explain, and never deletes the app’s working pack folder or a store snapshot folder.
+- Events carry sequence numbers starting at 1. Founder-visible New Idea state still uses the function result.
+
+Permanent codes the app should name on screen: `vanilla-cache-missing`, `pack-folder-missing`, `version-mismatch`, `biome-not-found`, `idea-empty`, `destination-read-only`, `missing-feature`, `missing-reference`, `write-incomplete`, `unreadable-json`, `unreadable-pack`, file missing, `path-outside-pack`, `biome-name-required`.
+
+Transient codes: `io-busy`, `write-wait-timeout`. After a named failure, the typed idea, base biome, and previously saved Experiment stay the app’s to keep on screen.
+
+### Testing hooks
+
+Same real-cache and sandbox validations already listed in the product spec, plus:
+
+- `getVanillaCacheStatus("26.4.1")` reports present or missing with the expected path.
+- Custom pack snapshot folder accepted by `readVanillaBiome`, `explainBiomePack`, and `inspectPack`.
+- Headless list, read, write, explain, inspect, and read-file with no Isolation Demo and no browser.
+- Two overlapping writes; later idea wins; caller did not serialize.
+- Card or inspect issued while a write to the same folder is in flight.
+
+### Rejected
+
+- Embedding the Isolation Demo Workbench as Vanilla Biomes / New Idea.
+- Requiring a separately launched HTTP service for the founder’s short loop.
+- The app scanning biome JSON itself.
+- Subscribing only to pack-written / biome-read events as the source of truth.
+- This package generating blocks, drawing 3D, saving experiments, or starting Minecraft.
+- Silently substituting SAMPLE data when the real cache is missing.
+
+### Tradeoffs
+
+`inspectPack` is added beside `explainBiomePack` so Preview and Seed Sweep can preflight a folder with no biome name, while New Idea still uses explain for per-file role sentences.
+
+Write destination for New Idea stays a working folder. Save experiment is the only step that copies the pack into experiment-store.
+
+### Open questions
+
+None that block Phase 06. A later spec may add a model-backed guesser if the deterministic path cannot carry the founder’s hill idea.
