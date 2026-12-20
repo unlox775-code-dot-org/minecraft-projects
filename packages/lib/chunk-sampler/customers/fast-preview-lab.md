@@ -289,4 +289,246 @@ Accept Fast Preview Lab as an in-process library customer. Keep the producer’s
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This section is written from `packages/lib/chunk-sampler`. Phase 05 pins the in-process library contract Fast Preview Lab will import. Implementation waits until Phase 06. The initial spec stays `Spec Status: unresolved`.
+
+The preferred contract summary is accepted: Fast Preview Lab is an in-process library customer. Generate and sweep are accepted and queued. Sweep results stay sequenced. Finished volumes stay held until release. Inspect helpers, volume files, and sequenced events stay on the public surface. This response adds bulk `getBlockGrid`, 64-bit-safe seeds, a published volume-file format, a readiness snapshot that avoids an unwanted download, and one shared queue for Generate-during-Sweep.
+
+### Accepted requests
+
+**Integration.** Accepted. Fast Preview Lab’s server process imports `packages/lib/chunk-sampler` and calls the public operations with the same inputs the screens collect. The app does not embed the Isolation Demo page, does not treat this package as a remote service the founder must start, and does not copy generation logic. The same library calls are the agent path.
+
+Rejected alternatives stay rejected: Isolation Demo Block Map as Preview, scratch-world reads as the volume contract, and events-only recovery with no `getGenerationRequest`. If a later HTTP facade exists, it wraps these same library operations.
+
+**Screens and ownership.** Accepted. Setup uses readiness. Preview and Seed Sweep use generate, sweep, events, inspect, write, cancel, and release. New Idea uses generate after a pack exists. Experiments reopen uses `readVolumeFile`. This app draws 3D blocks, filmstrip thumbnails, and `exportPreviewPng`. This package does not write experiment-store and does not start Minecraft.
+
+**Default Preview inputs.** Accepted. When the founder names nothing else, this app may send seed `"42"`, generation depth `blocks`, and the default origin box: origin `X=-16, Y=-32, Z=-16`, size `32×64×32`. Library callers must pass a region; omitting it is permanent `region-invalid`. The founder and the agent can name any other box within the first-version cap.
+
+**64-bit seeds.** Accepted. `seed` and every sweep seed-list entry are decimal strings on generate, sweep, events, volume fields, summaries, and failure objects. Values above `Number.MAX_SAFE_INTEGER` survive a JavaScript process.
+
+**Structured results.** Accepted. Failures carry `class: "permanent" | "transient" | "setup"`, a stable `code`, `reason`, and pack folder, seed, and region when those exist.
+
+#### Runtime
+
+Accepted.
+
+```text
+getRuntimeStatus({ minecraftVersion, cachePath })
+  -> { status: "ready" | "missing-jdk" | "missing-game-files" | "eula-needed",
+       minecraftVersion, cachePath, requiredJdk?, missingPaths?, eulaStep? }
+
+prepareRuntime({ minecraftVersion, cachePath, downloadMissingGameFiles })
+  -> same status fields, plus download progress when a download ran
+```
+
+- `getRuntimeStatus` is the cheap badge snapshot. It does not start a download.
+- `prepareRuntime` is read-only unless `downloadMissingGameFiles` is `true`. Preview and Seed Sweep pass `false` or omit the flag. Setup may pass `true`.
+- Download writes only `cachePath`, never git.
+- Transient download interruption is `class: "transient"` and is retried with time-bounded backoff, or returned with the last transient reason after the time budget.
+- This app calls readiness on Setup and again before Generate / Sweep. A generate issued while setup is incomplete is still accepted, then fails with the setup name if readiness cannot be reached inside the time budget. Callers do not serialize Generate behind Prepare.
+- Cache layout and readiness answers are shared with `minecraft-session`. One machine cache serves both workplaces.
+
+#### Single-seed generate
+
+Accepted.
+
+```text
+generateBlockVolume({ minecraftVersion, cachePath, packFolder, seed, region, generationDepth, idempotencyKey?, waitTimeoutMs? })
+  -> { ok: true, requestId, status: "accepted" | "queued", seed, packFolder, region }
+```
+
+1. Well-formed input is accepted immediately and returns a request id.
+2. The call is not rejected because another volume is still finishing. This package owns the queue.
+3. Generate and Sweep share **one generation queue** and one worker pool. A Preview Generate issued during a sweep is queued.
+4. Queue capacity for the first version is 32 queued-or-running requests. When the queue is full, the call waits until a slot is free or until `waitTimeoutMs` (default 30 seconds). A timed-out wait returns transient `busy` and leaves already-accepted work running.
+5. Completion is observed through `generationEvents` and `getGenerationRequest(requestId)`.
+6. `region` is `{ originX, originY, originZ, sizeX, sizeY, sizeZ }`.
+7. Optional `idempotencyKey`: retrying the same key while the original request is still known returns the original `requestId`. A second founder click of Generate with the same seed is a new request unless the app reuses the key. After this process restarts, the in-process key table is gone; reopen volumes from experiment-store files.
+
+The previous finished volume stays held until this app calls `releaseVolume`. A new generate does not discard a volume Preview is still drawing.
+
+Before the generator starts, this package preflights the pack folder through worldgen-files. An unloadable pack fails with pack folder, seed, region, and the named missing id. Generation does not start from a half-written folder.
+
+#### Seed sweep
+
+Accepted.
+
+```text
+sweepSeeds({ minecraftVersion, cachePath, packFolder, seedList, region, generationDepth, idempotencyKey?, waitTimeoutMs? })
+  -> { ok: true, sweepId, status: "accepted" | "queued",
+       seeds: [{ seed, sequenceNumber, requestId }] }
+```
+
+- `sequenceNumber` runs `1..N` in `seedList` order. Those numbers are per sweep. They are not the process-global event sequence.
+- Default this app may send: eight sequential seeds starting at the current Preview seed, same region and depth as Preview.
+- One seed’s failure does not cancel the others. The failed seed names pack folder, seed, and region.
+- A missing sequence number stays visible. The sweep is not complete while a sequence is absent.
+- `cancelGeneration(sweepId)` stops remaining queued seeds and leaves finished seeds and their volumes held. `cancelSweep(sweepId)` is an alias.
+- This app does not assemble a sweep from eight independent `generateBlockVolume` calls. This package owns per-seed sequencing.
+
+#### Request state, cancel, hold, release
+
+Accepted.
+
+```text
+getGenerationRequest(requestId)
+  -> {
+    requestId, sweepId?, seed, packFolder, region, generationDepth,
+    status: "queued" | "running" | "finished" | "failed" | "cancelled",
+    sequenceNumber?,
+    volume?,
+    summary?,
+    failure?
+  }
+```
+
+Unknown `requestId` is permanent `unknown-request`.
+
+`cancelGeneration(requestId)` cancels that generate or, if given a sweep id, the remaining sweep. A request that already finished stays finished and its volume stays held.
+
+`releaseVolume(requestId)` is called only after this app has received the volume. Release before delivery is refused with `volume-not-delivered`. Background scratch cleanup does not release a held volume.
+
+Hold lifetime is in-process. This package owns no durable experiment store. After a restart, this app reopens volumes from experiment-store files.
+
+`getGenerationSnapshot()` is accepted for reconnect:
+
+```text
+getGenerationSnapshot()
+  -> {
+    lastEventSequenceNumber,
+    inFlight: [{ requestId, sweepId?, seed, status }],
+    heldVolumes: [{ requestId, seed }],
+    queueDepth
+  }
+```
+
+Readiness on reconnect is `getRuntimeStatus`. Missed events replay from the in-process log when the subscriber reconnects with `lastSequenceNumber`. `getGenerationRequest` remains the per-request recovery path.
+
+#### Inspect and bulk read
+
+Accepted.
+
+- `readBlock(volume, x, y, z)` → block id, or permanent `out-of-region`.
+- `surfaceHeight(volume, x, z)` → highest non-air Y, or `empty-column`.
+- `summarizeBlockVolume(volume)` → `{ seed, packFolder, packContentHash, minecraftVersion, region, generationDepth, generationTimeMs, blockCounts, minSurfaceHeight, maxSurfaceHeight }`. `blockCounts` includes air.
+- **`getBlockGrid(volume)`** is required for drawing:
+
+```text
+{
+  region,
+  axisOrder: "x-then-z-then-y",
+  palette: ["minecraft:air", "minecraft:grass_block", ...],
+  indices: Uint16Array or equivalent, length sizeX * sizeY * sizeZ
+}
+```
+
+Index formula, with local coordinates inside the region:
+
+```text
+index = ((x - originX) * sizeZ + (z - originZ)) * sizeY + (y - originY)
+```
+
+`readBlock` agrees with `getBlockGrid` for every coordinate. The volume object also exposes `palette` and `indices` so a caller that already holds the volume can read the grid without a second copy. Air is a palette entry.
+
+#### Volume file, reopen, PNG
+
+Accepted. Format is the same `.chunkvol` `formatVersion` 1 document experiment-store will copy. See that customer’s producer response and the package spec for the field list.
+
+- `writeVolumeFile(volume, outputPath)` writes a caller-chosen `.chunkvol` path.
+- `readVolumeFile(volumePath)` loads it. Round-trip preserves block ids.
+- Fixture volume: `packages/lib/chunk-sampler/fixtures/volumes/fixture-default.chunkvol`.
+- Fixture pack: `packages/lib/chunk-sampler/fixtures/packs/sample-hills/`.
+- `writeSurfacePng` is optional and is not this app’s Preview export. Fast Preview Lab owns `exportPreviewPng`. A sampler PNG failure does not discard the volume.
+
+#### Block Volume fields
+
+Accepted. Every finished volume carries `packFolder`, `packContentHash`, `minecraftVersion`, `seed` as a decimal string, `region`, `generationDepth`, `generationTimeMs`, block ids for every cell, `requestId`, and for sweeps `sweepId` and `sequenceNumber`. `volumeFilePath` is set after `writeVolumeFile` succeeds. A failed generate does not return an empty volume marked successful.
+
+#### Events
+
+Accepted. `generationEvents({ lastSequenceNumber? })` is a process-global generation-event log.
+
+- First sequence number in a process: `1`.
+- Each emitted event increments by one.
+- Reconnect with the last seen number replays missed in-process events.
+- A gap names the missing sequence range.
+
+| Event | Payload this app receives |
+| --- | --- |
+| `sweep-progress` | `eventSequenceNumber`, `requestId`, `sweepId?`, `seed`, `sequenceNumber`, `status`, `packFolder`, `region` |
+| `volume-ready` | `eventSequenceNumber`, `requestId`, `sweepId?`, `seed`, `sequenceNumber`, `region`, `summary`; held volume via `getGenerationRequest(requestId)` |
+| `volume-failed` | `eventSequenceNumber`, `requestId`, `sweepId?`, `seed`, `sequenceNumber`, `region`, `packFolder`, `failure.class`, `failure.code`, `failure.reason` |
+
+#### Telemetry
+
+Accepted as secondary diagnostics: request id, pack folder, seed, region, generation depth, queue depth, retry count and backoff delay, `generationTimeMs` per seed, generator process start / exit, event sequence numbers, and any reported gap. This app forwards the three public events to its founder-visible feed. The Isolation Demo page is not required for that.
+
+#### Timing
+
+Accepted.
+
+- Immediate accept / queued acknowledgement.
+- Progress events while a seed is running.
+- `generationTimeMs` on every finished volume.
+- First-version maximum region: size at most `64×128×64` blocks. Larger boxes return permanent `region-too-large` and do not hang.
+- Default worker bound: `2` concurrent Minecraft generators, configurable, never more than CPU count. The bound leaves room for a later Minecraft Lab session on the same computer.
+- No client window during generate or sweep.
+- No millisecond SLA. After runtime is ready, the default origin box is expected to finish in seconds to a few tens of seconds on a typical development machine. Preview shows still generating until `volume-ready` or `volume-failed`.
+
+#### Error, retry, cancel
+
+Accepted permanent codes this app names on screen, with pack folder, seed, and region when those exist:
+
+- `pack-missing`, `pack-failed-to-load`, `pack-incomplete`, `version-mismatch`, `pack-changed`
+- `region-invalid`, `region-too-large`
+- `generation-depth-unknown`
+- `unknown-request`
+- `out-of-region`
+- `cannot-write-volume`, `cannot-read-volume`, `invalid-volume`, `not-a-volume-file`, `unknown-format-version`
+- `volume-not-delivered`
+- setup: `missing-jdk`, `missing-game-files`, `eula-needed`
+
+Transient: generator crash, cache temporarily unreadable, download interrupted, queue wait `busy`, pack filesystem `io-busy`. This package retries with backoff bounded by time. After the time budget, it returns the last transient reason and keeps the request record readable through `getGenerationRequest`.
+
+Cancel: finished seeds stay available. Cancelled remaining seeds are labeled cancelled.
+
+There is no undo of generation. The currently displayed volume stays held until this app switches after the replacement is ready.
+
+#### Customer-first rules
+
+Accepted as written in the customer request. Callers do not serialize. Background cleanup never rejects a generate and never discards a finished volume this app has not taken. Sweep results keep seed ids and sequence numbers. Permanent loss of an accepted request is forbidden.
+
+#### Testing hooks
+
+Accepted:
+
+1. Documented fixture pack path and fixture volume file that `readVolumeFile` can load with no JDK.
+2. Stable failure `code` strings listed in this package README and spec.
+3. Sample generation against the fixture pack in automated tests, plus the real-pack path when local game files exist.
+4. Event sequence numbers and gap reporting exercisable without the Isolation Demo UI.
+5. `writeVolumeFile` / `readVolumeFile` round-trip from this app’s process.
+6. No requirement that tests launch this app’s browser to prove a volume was delivered.
+7. Queue, hold, cancel, and soak-with-cleanup tests call the real library.
+
+### Rejected requests
+
+- Drawing orbit, zoom, Slice Y, or the seed filmstrip in this package.
+- Authoring or explaining a Biome Pack.
+- Saving Experiments or writing experiment-store.
+- Starting Minecraft or owning world saves.
+- Silently coalescing founder Generate clicks that do not share an `idempotencyKey`.
+- Using a JavaScript number as the seed contract.
+
+### Tradeoffs
+
+- One shared queue can make a Preview Generate wait behind sweep seeds. The founder sees queued status instead of a rejection. That wait is preferred to dropping the request or asking the founder to click again.
+- Default worker bound `2` favors a machine that may also start Minecraft later. A later spec can raise the bound after measurement.
+- Holding every unreleased finished volume uses memory. First-slice regions are capped, and `releaseVolume` after draw-or-write is the caller’s receipt. The package still refuses to drop an unreceived volume to save memory.
+- JSON volume files are inspectable and copy-stable. They are larger than a binary grid; the first-version region cap keeps that acceptable.
+
+### Open questions
+
+- Exact targeted Minecraft release and JDK pin belong to Phase 06.
+- Pack preflight field names wait on the worldgen-files Phase 05 response. This package still fails generate with a named pack reason if the pack cannot load.
+- Vanilla generation `packFolder` value (materialized datapack versus jar-plus-cache token) is a worldgen-files answer. Until that answer exists, vanilla generate uses the folder or token that producer documents, and a missing vanilla source is a named setup failure.
+
+Phase 06 of this app can import the surface named above. This package’s spec records the same contract. The spec stays unresolved until implementation is built and validated.
