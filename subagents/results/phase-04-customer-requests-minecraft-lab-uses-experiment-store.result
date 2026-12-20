@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Wrote Minecraft Lab's customer request for experiment-store, including library import, experiment reads, session-pointer writes, events, and durability tests.
+DETAILS:
+Filled only the middle third of packages/datastore/experiment-store/customers/minecraft-lab.md from apps/minecraft-lab.
+
+Phase 03 had not filled the producer top third or expanded the stub specs on this branch. The request therefore answers the placeholder with Minecraft Lab's stub, the store stub, READMEs, founder vision, and Alternative B in the slice-up plan.
+
+Requested preferred integration: import experiment-store as a local library on a shared store path. Lab reads experiments, pack snapshots, seeds, and latest-experiment selection; writes session history pointers; watches store events with sequence and gap detection. Missing experiments must be named and must not fall back to another pack.
