@@ -25,4 +25,6 @@ Safe default: vanilla fixture pack labeled **SAMPLE DATA**, seed `42`, client, r
 
 Screens: Status page, Minecraft window, Runtime details, Logs, Events and telemetry. Full tour, data modes, and controls are in the package spec.
 
-The demo calls `prepareRuntime`, `startMinecraftSession`, `openSpectator`, `stopMinecraftSession`, `getMinecraftSession`, `getSessionLogs`, `captureSessionView`, and `sessionEvents`. It does not reimplement launch.
+The demo calls `prepareRuntime`, `acceptRuntimeEula`, `startMinecraftSession`, `openSpectator`, `stopMinecraftSession`, `getMinecraftSession`, `getSessionLogs`, `captureSessionView`, `sessionEvents`, `getSessionDiagnostics`, and `cancelQueuedSession`. It does not reimplement launch.
+
+Phase 05 accepted the Isolation Demo request: Recheck versus confirmed download, explicit EULA, Inspect, Capture PNG, Reset that keeps world folders, labeled failure simulations, and a `demo-agent` default of fixture pack, server mode, and seed `42`. The library itself never substitutes the fixture when `packFolder` is omitted; only this demo UI fills that fallback.
