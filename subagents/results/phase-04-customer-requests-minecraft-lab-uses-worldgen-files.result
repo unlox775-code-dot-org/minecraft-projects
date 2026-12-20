@@ -1,0 +1,6 @@
+STATUS: succeeded
+SUMMARY: Wrote Minecraft Lab’s customer request for worldgen-files as a library contract for required pack-folder launch inspection on Start Session and the agent CLI.
+DETAILS:
+Filled only section 2 of packages/lib/worldgen-files/customers/minecraft-lab.md.
+The request prefers importing worldgen-files as a library, makes pack inspection required before Start, asks for inspectPackForLaunch (or explainBiomePack with optional biomeName), and names readout fields, error mapping, concurrency, and Phase 06 testing hooks.
+Producer understanding and the Phase 05 response placeholder were left unchanged.
