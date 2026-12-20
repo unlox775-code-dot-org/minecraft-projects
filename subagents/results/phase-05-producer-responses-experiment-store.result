@@ -1,0 +1,9 @@
+STATUS: succeeded
+SUMMARY: Filled experiment-store producer responses for Isolation Demo, Fast Preview Lab, and Minecraft Lab, and updated the package spec to the frozen store contract.
+DETAILS:
+Phase 05 completed for packages/datastore/experiment-store.
+- Filled the Bottom Third producer-response sections in customers/00-isolation-demo.md, customers/fast-preview-lab.md, and customers/minecraft-lab.md.
+- Accepted in-process library use, shared production store path, sandbox isolation, immutable pack snapshots, decimal-string seeds, overlapping writes, watch replay, and customer-first durability.
+- Rejected HTTP-first integration, demo embedding, silent overwrite, missing-id substitution, and production-store writes from the Isolation Demo.
+- Updated docs/specs/20261219180913-initial-experiment-store.md, README.md, and isolation-demo/README.md. Spec Status remains unresolved for Phase 06.
+- Open questions left for neighboring Phase 05 responses: worldgen-files inventory function name, and chunk-sampler volume-file format and fixture path.

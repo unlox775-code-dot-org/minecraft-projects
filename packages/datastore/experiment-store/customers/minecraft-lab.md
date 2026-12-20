@@ -579,4 +579,205 @@ request is the contract lab intends to call.
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This store accepts Minecraft Lab as an in-process library customer. Minecraft Lab’s local web server and agent CLI import the public store functions and call them with a shared `storePath`. This store keeps Experiments, pack snapshots, seed tables, notes, and session history pointers. Minecraft Lab starts Minecraft from the snapshot path this store returns. This store does not start, stop, or look up live sessions.
+
+Phase 06 implements this response. The shapes below are the contract Minecraft Lab Phase 06 can call. This store’s implementation spec stays `Spec Status: unresolved` until the library is built and validated.
+
+### How this customer will consume the store
+
+**Accepted:** import the Node library in-process; read the same store Fast Preview Lab writes; watch `watchExperiments`; write `saveSessionPointer` after a session started from a loaded Experiment; optionally call `updateNotes` when the founder types a session note; inspect one snapshot file with `getPackSnapshotFile`; use `listWriteHistory` and `getStoreDiagnostics` on Runtime Setup.
+
+**Rejected:**
+
+- Embedding the Isolation Demo inspector as the Experiment picker.
+- A separately launched HTTP or CLI store service as the first-slice contract.
+- Reconstructing a pack from `getPackSnapshotFile` calls. `getExperiment` returns a launchable `packSnapshotPath`.
+- Asking this store to start Minecraft or look up an Experiment id for `minecraft-session`.
+- Substituting another Experiment, a fixture pack, or vanilla when an id is missing.
+- Treating a world folder as an Experiment record.
+
+Minecraft Lab does not need to call `saveExperiment`, `saveBlockVolume`, `declareSeeds`, `saveSeedFailure`, or `getBlockVolume` to start a session. Those Fast Preview Lab writes, once durable, appear on `getExperiment` and `watchExperiments`. Minecraft Lab is not required to call `getBlockVolume` in order to start a session from an Experiment.
+
+### Answers to the twelve points Minecraft Lab asked Phase 05 to settle
+
+1. **Function names and shapes.** Public names stay `listExperiments`, `getExperiment`, `getPackSnapshotFile`, `saveSessionPointer`, `updateNotes`, `watchExperiments`, `listWriteHistory`, and `getStoreDiagnostics`. Language-level surface: Node library, one options object per call, Promise result `{ ok: true, ... }` or `{ ok: false, failure }` with `class`, stable `code`, `message`, and named ids. List rows, the full Experiment record, pack snapshot file, session pointer, watch events, and write-history entries use the shapes in this section.
+2. **Default production `storePath`.** `<repository-root>/.local/experiment-store`. Fast Preview Lab and Minecraft Lab both open that path unless the founder overrides it. Sandbox path `<repository-root>/.local/experiment-store-sandbox` is Isolation Demo only and is never the production default. Fixture or sandbox rows never mix unlabeled into a production path.
+3. **Latest.** `listExperiments` with an empty filter returns newest durable `updatedAt` first, then `savedAt`. Latest saved Experiment is row 0. `getLatestExperiment` is not added in the first implementation.
+4. **`packSnapshotPath` layout and lifetime.** `{storePath}/experiments/{experimentId}/pack/`. It is a Minecraft data-pack directory with `pack.mcmeta` and `data/<namespace>/...`. It remains a stable, readable folder for the life of the Experiment. Later edits to the original working pack folder do not change it. `packSnapshotId` is the stable id of that copied snapshot.
+5. **Seed type.** Decimal strings on list, get, watch, seed table, and `saveSessionPointer`.
+6. **`saveSessionPointer` wait.** The call waits until the pointer is durable, then returns `{ ok: true, pointerId, sequenceNumber }`. While pending, Minecraft Lab shows retry still in progress. A held handle API is not required. Transient retry visible to the caller is bounded by 30 seconds of backoff; after that the call may return the last transient reason with `stillHeld: true` while the store keeps holding the accepted write. Permanent failure names store path, experiment id, record kind `session-pointer`, and time range.
+7. **Pointer append versus update, and history order.** Each `saveSessionPointer` appends a new pointer. It does not rewrite an earlier pointer. `getExperiment` lists `sessionPointers` oldest first, in durable write order. Minecraft Lab may reverse that list for display.
+8. **`updateNotes`.** Offered, and not required for Minecraft Lab’s first path. Pointer-only history is enough to record that a session happened. If Minecraft Lab calls `updateNotes`, it replaces notes only when the founder asked, and it does not become the only way to record a session.
+9. **Error codes.** Listed below, with permanent versus transient class.
+10. **`watchExperiments` reconnect, gap, and payload.** Same contract Fast Preview Lab receives. First subscribe with no last-seen sequence delivers later durable events and the current last sequence number. Reconnect with `lastSeenSequence` replays missed durable events or reports a named gap. Events fire after durable write. A gap triggers Minecraft Lab’s recovery of `listExperiments` plus `getExperiment` for the open id. Sequence numbers are never skipped silently.
+11. **Test commands and helpers.** Planning names: `make -C packages/datastore/experiment-store test`; `openTempStore()`; `enableStoreFaults(storePath, faults)`; `crashStoreAfterAccept(storePath)`; fixture pack folder and fixture volume file inside this package; a documented way to seed a real Experiment with idea, pack snapshot, declared seeds, one finished seed, one failed seed, and one missing seed. Missing-id proof: `getExperiment` for an id that was never saved returns `experiment-not-found`. Lab integration tests call the public library.
+12. **`getBlockVolume` is not required to start a session.** Confirmed.
+
+### Points Minecraft Lab asked to make explicit
+
+- Same store path as Fast Preview Lab: published above.
+- `getExperiment` returns a launchable pack snapshot folder: accepted. A file list alone is not the launch contract.
+- Latest saved Experiment on first open: newest-first list, row 0.
+- Missing id is permanent `experiment-not-found`. This store does not return a different Experiment.
+- Empty store is success with an empty list.
+- Session pointer write is the history contract Minecraft Lab will call. Pack-folder-only starts have no Experiment id; this store is not asked to invent one.
+- README and spec now name `getPackSnapshotFile`, `saveSessionPointer`, and `listWriteHistory`.
+- Seed rows and volume ids on `getExperiment` remain required so Start Session can offer seeds Fast Preview Lab already tried.
+- Corrupt Experiment is permanent `experiment-corrupt` or `pack-snapshot-missing`. A half-copied snapshot is never returned as launchable.
+
+### `listExperiments`
+
+Input: `storePath`, `filter` as idea-text substring. Empty filter lists all.
+
+Output rows, newest first:
+
+```text
+{
+  experimentId,
+  idea,
+  savedAt,
+  updatedAt,
+  seedStatusSummary,
+  lastSequenceNumber
+}
+```
+
+Empty array is success. Unreadable store is permanent `store-path-unreadable` or `store-path-missing`, not an empty list pretending the store is empty.
+
+### `getExperiment`
+
+Returns:
+
+```text
+{
+  experimentId,
+  idea,
+  notes,
+  savedAt,
+  updatedAt,
+  minecraftVersion,
+  biomeName?,
+  packSnapshotPath,
+  packSnapshotId,
+  savedPackFiles,
+  packFiles: [{ relativePath, roleHint?, kind?, byteLength?, sha256? }],
+  loadable,                 // true | false | "unchecked"
+  missingReferences,
+  seedTable: [
+    {
+      seed,                 // decimal string
+      sequenceNumber?,
+      status,               // "finished" | "failed" | "missing"
+      volumeId?,
+      failureReason?
+    }
+  ],
+  sessionPointers: [
+    {
+      pointerId,
+      sessionId,
+      seed,
+      packSnapshotId,
+      packSnapshotPath,
+      worldPath,
+      mode,                 // "client" | "server"
+      startedAt,
+      stoppedAt?,
+      outcome,              // "world-ready" | "spectator" | "stopped"
+                            // | "stopped-without-save" | "crashed"
+      logPath?,
+      unsaved?,
+      sequenceNumber
+    }
+  ],
+  lastSequenceNumber
+}
+```
+
+A declared seed with no volume and no failure stays `missing`. Transient read errors retry. Minecraft Lab does not copy files out of the store to reconstruct a pack.
+
+### `getPackSnapshotFile`
+
+Returns `{ experimentId, relativePath, fileName, roleHint?, contents, encoding }` with `encoding` `"utf-8"` for JSON and text pack files. Binary files, if a later pack contains them, are documented with encoding `"base64"`. Missing experiment, missing file, or a path that escapes the snapshot is permanent and names experiment id and relative path. Launch still uses the folder path.
+
+### `saveSessionPointer`
+
+Accepted input: `storePath`, `experimentId`, `sessionPointer`, `idempotencyKey`.
+
+Accepted `sessionPointer` fields: `sessionId`, decimal-string `seed`, `packSnapshotId`, `packSnapshotPath`, `worldPath`, `mode` (`client` or `server`), `startedAt`, optional `stoppedAt`, `outcome`, optional `logPath`, optional `unsaved`. Required outcomes: `world-ready`, `spectator`, `stopped`, `stopped-without-save`, `crashed`. `logPath` is required when outcome is `crashed` and the session named it. `unsaved` is required when outcome is `stopped-without-save`.
+
+The write appends history. It does not start, stop, or delete the world, and it does not require the live process to still exist.
+
+Minecraft Lab’s stable key per `(experimentId, sessionId, outcome)`, for example `minecraft-lab:<experimentId>:<sessionId>:<outcome>`, is accepted. Retrying that key returns the original `pointerId`. A new outcome for the same session uses a new key.
+
+Unknown experiment id is permanent `experiment-not-found`. Missing seed, world path, session id, or outcome is permanent `invalid-session-pointer`. Two overlapping pointer writes are both kept.
+
+### `updateNotes`
+
+Offered. Returns `{ ok: true, sequenceNumber, notes }` after durable. Unknown id is permanent. Retrying the same key returns the original saved notes. Minecraft Lab’s first required path can ship with pointer-only history.
+
+### `watchExperiments` events Minecraft Lab will handle
+
+All seven store events are emitted: `experiment-saved`, `experiment-updated`, `seeds-declared`, `volume-saved`, `seed-failed`, `notes-updated`, `session-pointer-saved`. Each carries at least `storePath`, `experimentId`, `sequenceNumber`, `time`, and the ids named for that event (`seed`, `volumeId`, `pointerId`, `reason`, `seedList`). Delivery is at least once. Minecraft Lab may treat `sequenceNumber` plus `experimentId` as its idempotent key. This store also includes seed, volume id, or pointer id on the matching events so a subscriber can ignore duplicates more tightly.
+
+Background `watchExperiments` does not block Spectator, Stop, or a pointer write. Reads are not rejected because compaction is running.
+
+### `listWriteHistory` and diagnostics
+
+`listWriteHistory(storePath, experimentId?)` returns sequence number, time, operation, experiment id, and outcome. A gap is returned as a gap.
+
+`getStoreDiagnostics(storePath)` returns store path, last sequence number, write-queue depth, last pointer save accepted / durable / retrying / permanently failed, last compaction or index pass including whether it waited for customer work, and last permanent or transient error class. Hashes and internal offsets stay secondary.
+
+### Timing Minecraft Lab can assume
+
+- `listExperiments` and `getExperiment` return promptly on a local disk store. A compaction-period wait is wait, not a rejected read.
+- `watchExperiments` delivers an event after the write is durable.
+- `saveSessionPointer` returns `pointerId` and `sequenceNumber` only after the pointer is kept, or a named still-held transient result. Minecraft Lab shows saved only after the pointer is kept.
+- Minecraft Lab does not serialize Start behind a store list refresh, and this store does not ask it to.
+
+### Error codes Minecraft Lab can show
+
+Permanent, with no retry of the same input:
+
+- `store-path-unreadable` / `store-path-missing` (`store-unreadable` is the same failure)
+- `experiment-not-found`
+- `experiment-corrupt`, `pack-snapshot-missing`
+- `pack-file-not-found`, `path-outside-snapshot`
+- `invalid-session-pointer`
+- write against an unknown experiment id
+- `idempotency-conflict`
+- `invalid-input`
+
+Transient, retried by this store with backoff bounded by time while the request stays accepted:
+
+- `disk-busy`, `lock-wait`, `interrupted-copy`, `write-incomplete`, `store-restarting`
+- temporary unreadable read
+- pointer save accepted but not yet on disk
+
+Forbidden producer contracts this store will not publish: reject a read because compaction is running; retry once then move on; require Minecraft Lab to serialize store calls; drop a session pointer and emit an error as a substitute for saving; return a different Experiment when the requested id is missing; silently skip a declared seed that has no volume and no failure.
+
+Reopen does not rewrite the Experiment. There is no undo stack and no delete of production pointer history in the first slice. A mistaken extra pointer remains history.
+
+If Minecraft Lab’s process restarts, `listExperiments` and `getExperiment` still return durable records and pointers. Held pointer writes accepted before a store crash finish on store restart or fail with a named permanent error.
+
+### Concurrency and durability
+
+Fast Preview Lab may save an Experiment, volumes, and notes while Minecraft Lab lists, loads, watches, and writes session pointers. This store serializes durable writes for one `storePath`. Minecraft Lab does not lock or serialize with Fast Preview Lab. Background work yields to lab reads and pointer saves. Sequence numbers increase by one per durable write. A gap stays visible. Retrying the same `idempotencyKey` returns the original pointer.
+
+### Testing hooks
+
+The same public functions the Isolation Demo uses. Documented production and sandbox paths. A way to seed a real Experiment with finished, failed, and missing seeds. Fault injection for delayed pointer save, crash after accept, dropped watch subscriber, sequence gap, unreadable store path, and compaction during `getExperiment` and pointer writes. Stable error `code` values. Headless list, get, watch, and `saveSessionPointer` with no browser. Seed larger than `Number.MAX_SAFE_INTEGER` round-trips as a decimal string on `getExperiment`, seed table, watch events, and `saveSessionPointer`. After store reopen, `packSnapshotPath` is still a folder Minecraft or `worldgen-files` can read. Overlapping Fast Preview Lab saves and Minecraft Lab pointer writes keep every accepted pointer.
+
+### Tradeoffs
+
+- Waiting until durable on `saveSessionPointer` is simpler for the “show saved only after kept” rule than a held-handle API. Minecraft Lab already plans to show retry still in progress while the call is pending.
+- Oldest-first pointer history matches write-log order and sequence numbers. Start Session can reverse the list if it wants newest activity first.
+- `updateNotes` stays available and optional, so a founder session note can be kept without making notes the history record.
+- This store inventories pack snapshots with `worldgen-files` on save so `packSnapshotPath` stays a folder Minecraft can load. Minecraft Lab still calls `explainBiomePack` itself before Start; that check is Minecraft Lab’s, not a substitute for the store path.
+
+### Open questions
+
+- The exact `worldgen-files` inventory function name waits on that package’s Phase 05 response. The store contract to Minecraft Lab remains: `packSnapshotPath` is a launchable copied folder, and `loadable` plus `missingReferences` are on the Experiment record when inventory recorded them.
+- Volume-file format details wait on `chunk-sampler` Phase 05. Minecraft Lab does not need that format to start a session. Seed rows still appear on `getExperiment` after Fast Preview Lab saves volumes.
+
+Minecraft Lab can implement against this contract. A missing Experiment id stays a named miss.

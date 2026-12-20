@@ -278,4 +278,75 @@ This request is met when I can launch the package-local demo, operate every publ
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This store accepts the Isolation Demo as the standing human and agent customer of `packages/datastore/experiment-store`. The demo is the package-local factory floor. It calls the same public functions Fast Preview Lab and Minecraft Lab call. It does not keep a second private database, and it does not launch either production app.
+
+Phase 06 implements this response. This section is the planned contract. Implementation specs stay `Spec Status: unresolved` until that work is built and validated.
+
+### Integration this producer will provide
+
+- Two launch commands, both package-local:
+  - `make -C packages/datastore/experiment-store demo` starts the local web store inspector. The command prints the URL. First implementation uses `http://127.0.0.1:8766/` unless that port is taken.
+  - `make -C packages/datastore/experiment-store demo-agent` runs the same focus inputs and public functions from the terminal, with no browser. Safe default: production store path, read-only, empty filter. Sandbox writes stay on the marked sandbox path.
+- Runtime: desktop browser, about 1280×800 or wider, landscape. This is a local web page plus the callable Node library, not an iPhone, SwiftUI, or Xcode target.
+- Every inspector control and every `demo-agent` flag calls the public store library. The demo does not reimplement save, list, load, seed-table accounting, pack-file copy, volume storage, write-log sequencing, event replay, idempotency, or queueing.
+
+Default paths this producer publishes:
+
+| Path | Value | Who uses it |
+| --- | --- | --- |
+| Production store | `<repository-root>/.local/experiment-store` | Real-store inspection. Fast Preview Lab and Minecraft Lab also open this path. |
+| Sandbox store | `<repository-root>/.local/experiment-store-sandbox` | Isolation Demo test writes only. |
+| Caller override | any caller-chosen `storePath` | Tests and a founder who points Store path at another real store. |
+
+The demo first launch uses the production path in **REAL STORE — READ ONLY**. Sandbox writes never change that production path. Fixture starter records load only into the sandbox, after a labeled click.
+
+### Accepted demo requests
+
+**Screens.** Experiments (default), Write History, Event Feed, and secondary Diagnostics. Event Feed is a separate tab fed by `watchExperiments`. Diagnostics holds queue depth, retry, compaction, telemetry, and labeled simulations.
+
+**Focus inputs.** Every input named in the customer request is accepted, including Failure reason, Idempotency key, and Last-seen sequence. Changing Store path reloads list, record, write history, and event feed from that path. Empty Filter lists every experiment. An empty real store shows an empty list.
+
+**Public operations the demo will exercise.** `listExperiments`, `getExperiment`, `getPackSnapshotFile`, `getBlockVolume`, `listWriteHistory`, `watchExperiments`, `getStoreDiagnostics`, and, in sandbox mode only, `saveExperiment`, `saveBlockVolume`, `declareSeeds`, `saveSeedFailure`, `updateNotes`, `saveSessionPointer`.
+
+**Data modes.** Real read-only is the safe default, with a persistent **REAL STORE — READ ONLY** banner and the full store path. Sandbox write uses a different banner color, **SANDBOX — TEST WRITES**, marks every saved row **sandbox**, and uses the sandbox path. Switching back hides write forms and reloads the real store.
+
+**Write behavior the operator will see.** A sandbox Save stays busy until the store has kept the record. Intermediate state is visible as accepted, queued, retrying, or durable. The new row appears only after the save is kept. Retry same key resubmits the last write with the same idempotency key and returns the original experiment id or volume id. Overlapping sandbox saves are accepted and kept; the operator is not asked to serialize them.
+
+**Seed Table.** Declare seeds leaves every requested seed missing. Save volume marks that seed finished and lets the operator open `getBlockVolume`. Mark seed failed names experiment, seed, pack snapshot, and region. A seed left unsaved stays missing.
+
+**Session pointer.** Sandbox `saveSessionPointer` records seed, world path, client or server, times, and outcome. No Minecraft window opens.
+
+**Events.** Event Feed shows `experiment-saved`, `experiment-updated`, `seeds-declared`, `volume-saved`, `seed-failed`, `notes-updated`, and `session-pointer-saved`, each with sequence number, store path, experiment id, time, and payload. The first durable sequence number in a store is `1`. A gap names the missing sequence range. Reconnect passes last-seen sequence; the store replays missed durable events or reports the gap.
+
+**Failure simulations.** Diagnostics provides the labeled SIMULATION list from the customer request: unknown experiment id, missing pack snapshot folder, missing volume file, unknown volume id, missing pack file, idempotent retry, overlapping writes, transient disk failure, permanent disk failure, crash during save, background compaction during save or read, sequence gap, watch reconnect, and sandbox isolation. Permanent versus transient stays visible. Simulations stay labeled. A simulation does not mutate the production store unless Store path has been switched to a disposable copy.
+
+**Reset.** Reset restores REAL STORE — READ ONLY, the production store path, empty Filter, and no open experiment. It clears the inspector view. It leaves real store contents, sandbox contents, pack folders, and volume files on disk. Reset sandbox is a separate labeled action that clears only the sandbox path after confirmation.
+
+**Agent companion.** `demo-agent` prints list rows, one full record, pack file contents, a volume record, and write history as text or JSON. Store records stay inspectable without a browser. No PNG is required.
+
+**Explanation sentence.** After a successful open, the record shows one plain sentence such as: “This store kept this idea, this pack snapshot, and this seed table, and sequence N is the latest durable write for it.”
+
+### Rejected demo requests
+
+- Writes against the production store path from this demo. Test writes use the marked sandbox path.
+- Demo-only APIs that production customers cannot call, including a private inspector database.
+- Generating Block Volumes, drawing a 3D preview, writing a PNG, authoring or explaining a Biome Pack, or starting Minecraft.
+- A second Fast Preview Lab Experiments screen inside this package.
+- Unlabeled fixture rows inside the real store inspector.
+- A default Reset that wipes the real store.
+
+### Tradeoffs
+
+- The inspector is a store inspector, not a second workbench. Pack folders and volume files are files the operator points at. That keeps the factory floor able to run with both production apps closed.
+- Sandbox isolation uses a second store path rather than a write flag on the production path. Real versus sample data stays visually unmistakable, and a sandbox reset cannot delete founder work.
+- Failure simulations are injectable test hooks on Diagnostics. Production apps call the same public functions; they do not need the simulation panel.
+- `getStoreDiagnostics` is a public read used by Diagnostics. Hashes, queue ids, and retry counts stay on that secondary tab.
+
+### Open questions
+
+- `worldgen-files` has not yet frozen the inventory function name this store will call on `saveExperiment`. This store will inventory a completed pack before copy and will not blind-copy a folder. Phase 06 of this store uses the name `worldgen-files` publishes.
+- `chunk-sampler` has not yet published the volume-file extension, `formatVersion`, hash algorithm, or fixture path. Sandbox Save volume will accept a file that `readVolumeFile` can load. Phase 06 of this store uses that published format and fixture.
+
+### Acceptance this producer will meet
+
+The Isolation Demo request is met when Phase 06 can launch the package-local inspector and `demo-agent`, operate every public operation above with representative inputs, show outputs, intermediate state, named failures, and explanations, inspect a real store read-only, write only to the marked sandbox, and do that work with Fast Preview Lab and Minecraft Lab closed.
