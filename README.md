@@ -8,7 +8,7 @@ Specs and product boundaries come first. Alternative B is the chosen slice. Impl
 
 ## Current status
 
-**Phase 01 is complete. Alternative B is selected. Phase 02 scaffold is next.**
+**Phase 02 scaffold is in place. Review it, then run planning.**
 
 | Document | Role |
 | --- | --- |
@@ -18,7 +18,7 @@ Specs and product boundaries come first. Alternative B is the chosen slice. Impl
 | [SUBAGENTS.md](SUBAGENTS.md) | Phase plan for background agents |
 | [AGENTS.md](AGENTS.md) | Permanent customer-first and decomposition rules |
 
-Phase 02 scaffolds the Alternative B products. Product folders are not created yet.
+Phase 02 has scaffolded the six Alternative B products. Planning starts after the scaffold is reviewed.
 
 ## Two harnesses
 
@@ -86,7 +86,7 @@ The first preview is colored blocks. Real block textures, caves, and Distant Hor
 - **A (rejected, kept for reference):** one Biome Explorer app, with Minecraft as a button.
 - **C (rejected, kept for reference):** Minecraft Lab first; too narrow a first chain.
 
-Phase 02 scaffolds those six B products and writes stub specs. Implementation waits until the planning phases finish.
+The six B products are scaffolded with stub specs. After review, run `HARNESS_COMMIT_DIRTY=1 make phase-2-5`. Implementation waits until the planning phases finish.
 
 ## Repository shape after Phase 02
 
