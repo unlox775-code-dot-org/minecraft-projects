@@ -22,13 +22,16 @@ without this UI, use the `packages/lib/minecraft-session` Isolation Demo.
 
 ## First screen
 
-**Start Session.** When a saved Experiment exists, the latest one is already
-selected. The founder picks a seed, chooses client or server, and starts.
+**Start Session.** When a saved Experiment exists and the founder did not hand
+off an id, the latest one is already selected. The founder picks a seed,
+chooses client or server, and starts after the pack folder inspects as
+loadable.
 
 Other screens:
 
-1. **Start Session** — pick a saved Experiment or a pack folder, pick a seed,
-   start client or server. Data: real Experiments, real packs, real sessions.
+1. **Start Session** — pick a saved Experiment or a pack folder, pick a seed
+   as a decimal string, inspect the pack, start client or server. Data: real
+   Experiments, real packs, real sessions.
 2. **Session Status** — world path, logs, spectator, stop, reopen. Data: live
    session.
 3. **Runtime Setup** — JDK, game files, EULA. Secondary diagnostics.
@@ -46,8 +49,8 @@ The UI is a local desktop web app. A client session also opens the Minecraft
 window. This project is development-machine first, not iOS.
 
 An AI helper uses the same operations as the screens: check runtime, load an
-Experiment, start a server session, read world path and logs, stop. Spectator
-flight stays a human check.
+Experiment, inspect the pack, start a server session, read world path and
+logs, record session history, stop. Spectator flight stays a human check.
 
 ## Interface
 
@@ -55,23 +58,26 @@ Minecraft Lab calls, and does not reimplement:
 
 | Producer | Operations |
 | --- | --- |
-| `minecraft-session` | `prepareRuntime`, `startMinecraftSession`, `openSpectator`, `stopMinecraftSession`, `sessionEvents` |
-| `experiment-store` | `listExperiments`, `getExperiment`, `watchExperiments`, and a session history pointer write |
-| `worldgen-files` | pack-folder read / `explainBiomePack` |
+| `minecraft-session` | `prepareRuntime`, `acceptRuntimeEula`, `startMinecraftSession`, `openSpectator`, `stopMinecraftSession`, `getMinecraftSession`, `getSessionLogs`, `sessionEvents` |
+| `experiment-store` | `listExperiments`, `getExperiment`, `getPackSnapshotFile`, `watchExperiments`, `saveSessionPointer`, `listWriteHistory`; optional `updateNotes` |
+| `worldgen-files` | required launch inspection (`inspectPackForLaunch` or `explainBiomePack` with optional biome name), `listVanillaBiomes`, `readPackFile` |
 
-App-level operations: `checkRuntime`, `listSavedExperiments`,
-`loadExperimentForSession`, `readPackForSession`, `startLabSession`,
-`readLabSession`, `enterSpectator`, `stopLabSession`, `recordSessionHistory`.
+App-level operations: `checkRuntime`, `acceptLabEula`, `listSavedExperiments`,
+`loadExperimentForSession`, `readPackForSession`, `readPackFileForSession`,
+`startLabSession`, `readLabSession`, `readLabSessionLogs`, `enterSpectator`,
+`stopLabSession`, `recordSessionHistory`.
 
 If a requested Experiment id is missing, Minecraft Lab says so and does not
-open a different pack.
+open a different pack. Start stays off until pack inspection says the folder
+is loadable. Seeds are decimal strings.
 
 ## Durability the founder can rely on
 
 - Start is accepted and queued if another session is still stopping.
 - A crash names the log path. The pack and seed stay selected.
 - Stop waits for the world save, or names exactly what was not saved.
-- A session history pointer is kept or retried until kept.
+- A session history pointer for a loaded Experiment is kept or retried until
+  kept. Pack-folder-only starts invent no Experiment.
 - Game jars stay in a local gitignored cache.
 
 ## Spec
@@ -84,3 +90,4 @@ Complete product spec:
 ## Customer
 
 The founder is the standing human customer. See `customers/founder.md`.
+Phase 05 filled that document’s producer response.
