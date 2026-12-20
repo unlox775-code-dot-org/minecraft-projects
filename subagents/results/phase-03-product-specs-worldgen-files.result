@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Expanded the worldgen-files product spec and filled producer-understanding sections for all six customers.
+DETAILS:
+Wrote a complete initial product spec at packages/lib/worldgen-files/docs/specs/20261219180913-initial-worldgen-files.md. Spec Status remains unresolved.
+Updated the package README and Isolation Demo README.
+Filled section 1 of customers/00-isolation-demo.md, chunk-sampler.md, minecraft-session.md, experiment-store.md, fast-preview-lab.md, and minecraft-lab.md.
+Left customer-request and producer-response sections as TODO placeholders.
+This lib package owns no durable data. Isolation Demo is a package-local desktop web page launched with make -C packages/lib/worldgen-files demo.
