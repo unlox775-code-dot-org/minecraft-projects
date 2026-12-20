@@ -1,0 +1,7 @@
+STATUS: succeeded
+SUMMARY: Wrote the worldgen-files Isolation Demo customer request for a package-local factory-floor UI.
+DETAILS:
+Filled only section 2 of packages/lib/worldgen-files/customers/00-isolation-demo.md from the founder/developer Isolation Demo perspective.
+The request names launch commands make -C packages/lib/worldgen-files demo and demo-agent, a desktop local-web runtime, Workbench and Diagnostics tabs, focus inputs and safe defaults, REAL READ-ONLY / SANDBOX WRITE / REAL WRITE / SAMPLE modes, controls, reset, labeled failure simulations, the public event feed, Diagnostics diagnostics, and the public operations the demo must call.
+The demo is required to use the same public interfaces as production customers and to run with Fast Preview Lab and Minecraft Lab closed.
+Left producer-understanding and producer-response sections unchanged. No other package files were edited.
