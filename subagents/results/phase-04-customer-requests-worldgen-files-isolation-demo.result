@@ -1,0 +1,7 @@
+STATUS: succeeded
+SUMMARY: Wrote the Isolation Demo customer request for packages/lib/worldgen-files, asking for a package-local web factory-floor UI over the four public pack/biome interfaces.
+DETAILS:
+Filled only section 2 of packages/lib/worldgen-files/customers/00-isolation-demo.md.
+Phase 03 left the producer-understanding section, README, and initial spec as stubs. The request is grounded in the selected Alternative B slice-up Isolation Demo, the founder vision, the stub public interfaces (listVanillaBiomes, readVanillaBiome, writeBiomePack, explainBiomePack), and the harness Isolation Demo standard.
+The request names launch command make -C packages/lib/worldgen-files demo, local web runtime, workbench layout, controls, real/fixture/generated/sandbox modes, safe defaults, reset, failure simulations, event feed, and secondary diagnostics. It requires the demo to call the same public interfaces as production customers and not depend on Fast Preview Lab or Minecraft Lab.
+No other files were edited except this result file.
