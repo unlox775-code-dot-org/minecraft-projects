@@ -1,0 +1,6 @@
+STATUS: succeeded
+SUMMARY: Wrote Minecraft Lab’s customer request for minecraft-session as a library contract for Start Session, Session Status, Runtime Setup, and the agent CLI.
+DETAILS:
+Filled only section 2 of packages/lib/minecraft-session/customers/minecraft-lab.md.
+The request prefers importing minecraft-session as a library, names the screen-by-screen calls, and asks for concrete function shapes, events, snapshots, error classes, queue/save durability, and Phase 06 testing hooks.
+Producer understanding and the Phase 05 response placeholder were left unchanged.
