@@ -1,0 +1,11 @@
+STATUS: succeeded
+SUMMARY: Wrote the experiment-store Isolation Demo customer request for a package-local store inspector.
+DETAILS:
+Phase 04 completed for the standing isolation-demo customer of packages/datastore/experiment-store.
+- Filled only the Middle Third Customer Request section in customers/00-isolation-demo.md.
+- Requested a package-local store inspector launched with make -C packages/datastore/experiment-store demo and demo-agent.
+- Named screens, controls, fixture/generated/real modes, safe defaults, reset, failure simulations, event feed, and secondary diagnostics.
+- Required the demo to call the same public functions promised to production customers and to run without Fast Preview Lab or Minecraft Lab.
+- Safe default remains REAL STORE — READ ONLY; test writes stay on a marked sandbox.
+- Left producer-understanding and producer-response sections unchanged.
+- Edited no other package files besides the required phase result file.
