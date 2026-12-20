@@ -1,0 +1,10 @@
+STATUS: succeeded
+SUMMARY: Wrote the minecraft-session Isolation Demo customer request for a package-local factory-floor UI.
+DETAILS:
+Phase 04 completed for the standing isolation-demo customer of packages/lib/minecraft-session.
+- Filled only the Middle Third Customer Request section in customers/00-isolation-demo.md.
+- Requested a package-local status page plus Minecraft window, launched with make -C packages/lib/minecraft-session demo and demo-agent.
+- Named screens, controls, fixture/generated/real modes, safe defaults, reset, failure simulations, event feed, and secondary diagnostics.
+- Required the demo to call the same public functions promised to production customers and to run without Minecraft Lab or Fast Preview Lab.
+- Left producer-understanding and producer-response sections unchanged.
+- Edited no other package files.
