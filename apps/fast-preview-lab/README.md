@@ -6,7 +6,7 @@ Everyday workbench for learning a vanilla biome as a whole place, inventing a ne
 
 **Durable data:** none. Saved ideas, pack snapshots, seeds, Block Volume records, and notes live in `packages/datastore/experiment-store`. Vanilla files are read through `packages/lib/worldgen-files`. Generated Block Volumes come from `packages/lib/chunk-sampler`.
 
-**Does not do:** start the Minecraft client. A button hands the current Experiment id to `apps/minecraft-lab`.
+**Minecraft truth check:** a button hands the current saved Experiment id, and optional seed, to `apps/minecraft-lab`. Minecraft Lab starts the client.
 
 **Isolation Demo:** apps do not get one. Package Isolation Demos remain the way to operate files, generation, sessions, and the store alone.
 
@@ -25,21 +25,28 @@ Vanilla Biomes, listing real biome names from the local vanilla cache or chosen 
 
 ## Packages this app calls
 
-- `packages/lib/worldgen-files`: `listVanillaBiomes`, `readVanillaBiome`, `writeBiomePack`, `explainBiomePack`
-- `packages/lib/chunk-sampler`: `prepareRuntime`, `generateBlockVolume`, `sweepSeeds`, `generationEvents`
-- `packages/datastore/experiment-store`: `saveExperiment`, `saveBlockVolume`, `getExperiment`, `listExperiments`, `watchExperiments`
+- `packages/lib/worldgen-files`: `listVanillaBiomes`, `readVanillaBiome`, `readPackFile`, `writeBiomePack`, `explainBiomePack`
+- `packages/lib/chunk-sampler`: `prepareRuntime`, `generateBlockVolume`, `sweepSeeds`, `generationEvents`, inspect helpers, `writeVolumeFile`, `readVolumeFile`, cancel, hold, and release
+- `packages/datastore/experiment-store`: `saveExperiment`, `declareSeeds`, `saveBlockVolume`, `saveSeedFailure`, `updateNotes`, `getExperiment`, `listExperiments`, `getPackSnapshotFile`, `getBlockVolume`, `listWriteHistory`, `watchExperiments`
 
-App-owned operations: `previewBlockVolume`, `previewSeedSweep`, `exportPreviewPng`, `proposeBiomePack`, `handOffToMinecraftLab`.
+App-owned operations: `previewBlockVolume`, `previewSeedSweep`, `exportPreviewPng`, `proposeBiomePack`, `generateAndPreview`, `cancelSweep`, `handOffToMinecraftLab`.
+
+Seeds are decimal strings. Default Preview seed is `42`. Default region is 32×64×32 around the origin.
 
 ## Launch
 
-Planning command for the first useful version:
+Planning commands for the first useful version:
 
 ```sh
 make -C apps/fast-preview-lab run
+make -C apps/fast-preview-lab agent
 ```
 
-Desktop browser, landscape, about 1280×800 or larger. Implementation waits until Phase 06.
+Desktop browser, landscape, about 1280×800 or larger. The agent command runs the same operations with no browser and can write a PNG. Implementation waits until Phase 06.
+
+## Founder contract
+
+Phase 05 filled `customers/founder.md` section 3. Phase 04 assigned no founder-request agent, so that response uses the founder vision, the producer understanding, and this spec as the customer request. Accepted first-version work is the six-screen loop, durable store saves, PNG export, agent path, and Experiment-id handoff. Textures, underground fly-through, Distant Horizons-style terrain, and Minecraft launch stay later or belong to Minecraft Lab.
 
 ## Customer-first durability
 
