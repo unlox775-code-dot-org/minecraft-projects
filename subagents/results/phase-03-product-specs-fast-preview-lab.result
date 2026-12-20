@@ -1,0 +1,4 @@
+STATUS: succeeded
+SUMMARY: Expanded Fast Preview Lab into a complete unresolved product spec and filled the founder customer understanding.
+DETAILS:
+Wrote apps/fast-preview-lab/docs/specs/20261219180913-initial-fast-preview-lab.md with goals, boundaries, durable-data ownership (none; experiments live in experiment-store), interface inventory, six named screens, data modes, agent path, PNG export, validation steps, and first implementation checklist. Apps have no Isolation Demo; package demos remain the factory-floor path. Updated apps/fast-preview-lab/README.md. Filled the top third of apps/fast-preview-lab/customers/founder.md and left customer-request and producer-response as TODO. Spec Status remains unresolved.
