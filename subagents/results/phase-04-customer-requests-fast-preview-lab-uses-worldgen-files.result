@@ -1,0 +1,6 @@
+STATUS: succeeded
+SUMMARY: Wrote Fast Preview Lab's customer request for worldgen-files as an in-process library contract for listing, reading, writing, explaining, and inspecting biome packs.
+DETAILS:
+Filled only the Middle Third of packages/lib/worldgen-files/customers/fast-preview-lab.md from the Fast Preview Lab perspective.
+The request prefers a library import over embedding the Isolation Demo or calling a separate service, maps each app screen to the producer operations, and asks Phase 05 to confirm optional write biomeName/namespace, custom-pack card reads, optional biomeName on explain, packContentHash, missing-cache status, queued writes, and headless/fixture testing hooks.
+Producer-understanding and producer-response sections were left unchanged. No other product files were edited.
