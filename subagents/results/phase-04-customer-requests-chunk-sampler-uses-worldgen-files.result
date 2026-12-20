@@ -1,0 +1,6 @@
+STATUS: succeeded
+SUMMARY: Wrote chunk-sampler's customer request for worldgen-files: library import, required pack-level generation preflight, and generation-ready pack layout.
+DETAILS:
+Filled only the Middle Third of packages/lib/worldgen-files/customers/chunk-sampler.md.
+The request asks to import worldgen-files as a library, require inspectPackForGeneration (or explainBiomePack with optional biomeName) before generate/sweep, record packContentHash on Block Volumes, and pin vanilla/fixture packFolder rules, error mapping, concurrency, and testing hooks.
+Producer top third and producer-response placeholder were left unchanged.
