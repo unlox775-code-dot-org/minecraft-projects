@@ -1,0 +1,9 @@
+STATUS: succeeded
+SUMMARY: Froze the minecraft-session producer contract for Minecraft Lab and the Isolation Demo, and updated the package spec.
+DETAILS:
+Phase 05 completed for packages/lib/minecraft-session.
+- Filled the Bottom Third producer-response sections in customers/00-isolation-demo.md and customers/minecraft-lab.md.
+- Accepted library import, decimal-string seeds, requestId idempotency, queued starts, reattach after caller exit, cancelQueuedSession, PNG captureSessionView, and shared cache layout.
+- Rejected fixture-pack substitution for omitted packFolder, automatic spectator, Experiment lookup, and caller-serialized starts.
+- Updated docs/specs/20261219180913-initial-minecraft-session.md, README.md, and isolation-demo/README.md to the frozen contract. Spec Status remains unresolved.
+- Left open: exact Minecraft release id, worldgen-files inspection names, and final shared cache path if chunk-sampler freezes a different default.

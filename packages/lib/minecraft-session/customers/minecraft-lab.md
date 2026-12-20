@@ -504,4 +504,291 @@ request is the contract lab intends to call.
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This package accepts Minecraft Lab as an in-process library customer. Lab imports `packages/lib/minecraft-session`, calls the public functions below from Start Session, Session Status, Runtime Setup, and the agent CLI, and does not embed the Isolation Demo. This response freezes the Phase 06 contract. Implementation stays unresolved until those functions, events, and durability rules are built and validated.
+
+### Accepted integration
+
+- Library import on one development machine. Not a remote service. Not a UI brick.
+- Lab owns screens, Experiment lookup, and session-history writes to experiment-store.
+- This package owns runtime prep, the session queue, pack preflight and copy into the world, the Minecraft process, spectator, save-on-stop, logs, and session snapshots.
+- This package never looks up an Experiment id. A missing Experiment is Lab’s failure. This package never substitutes a fixture pack, vanilla folder, or “latest pack” when `packFolder` is omitted.
+- First path loads a **data pack**. Fabric is added only if a chosen pack cannot load as a data pack; that case is the permanent failure `requires-loader`.
+- Spectator is never automatic. Lab’s Spectator button calls `openSpectator`.
+- Pre-generate with `chunk-sampler` stays Lab composition. This package starts a world Minecraft generates on first load, or reopens an existing world save.
+
+### Frozen function names and inputs
+
+All public calls take one options object and return a result object. Failures carry `ok: false`, `error.class` (`permanent` or `transient`), `error.code`, `error.message`, and the named fields that exist (`packFolder`, `seed`, `worldPath`, `sessionId`, `cachePath`, `logPath`). Setup answers from `prepareRuntime` are readiness records, not thrown crashes.
+
+| Function | Frozen input | Frozen immediate output |
+| --- | --- | --- |
+| `prepareRuntime` | `{ minecraftVersion?, cachePath?, downloadMissingGameFiles? }` | readiness record |
+| `acceptRuntimeEula` | `{ cachePath?, confirmed: true }` | `{ ok: true, eulaAccepted: true, acceptedAt, cachePath }` |
+| `startMinecraftSession` | `{ packFolder, seed, mode, worldSavePath?, minecraftVersion?, cachePath?, requestId? }` | `{ sessionId, state, packFolder, seed, mode, requestId, minecraftVersion, cachePath }` with `state` `queued` or `starting` |
+| `openSpectator` | `{ sessionId }` | session snapshot in `spectator-ready`, or a named failure |
+| `stopMinecraftSession` | `{ sessionId }` | stop result |
+| `getMinecraftSession` | `{ sessionId? }` | session snapshot |
+| `getSessionLogs` | `{ sessionId, maxLines? }` | log read |
+| `captureSessionView` | `{ sessionId, outputImagePath }` | `{ imagePath }` or `{ worldPath, reason: "no-window" }` |
+| `sessionEvents` | `{ onEvent, lastSeenSequenceNumber?, sessionId? }` | unsubscribe function |
+| `getSessionDiagnostics` | `{ sessionId? }` | read-only diagnostics record |
+| `cancelQueuedSession` | `{ sessionId }` | `{ sessionId, state: "cancelled" }` or a named failure |
+
+`startMinecraftSession` **does** take `minecraftVersion`, `cachePath`, and `requestId`. If Lab omits version or cache path, start uses the values from the last successful `prepareRuntime` in this process. If those last values disagree with the version or cache Lab thinks Runtime Setup checked, Lab should pass the same two values on start. Start never silently launches a different Minecraft version than the one recorded on the session snapshot.
+
+`packFolder` is required and must be an absolute path to a datapack folder, or the token `vanilla` (or `vanilla:<minecraftVersion>`) for a vanilla world with no overlay pack. The Isolation Demo fixture is an absolute folder path inside this package. Lab must not pass that fixture unless the founder pointed at a folder.
+
+`seed` is a **decimal string** of the signed 64-bit world seed, including values outside `Number.MAX_SAFE_INTEGER`. A JavaScript number is rejected with permanent `seed-not-decimal-string`.
+
+`mode` is `"client"` or `"server"`.
+
+If `worldSavePath` is omitted, this package chooses a new world folder under `<cachePath>/worlds/` named from the pack folder name and seed, with a suffix if that name already exists, and returns the absolute `worldPath` at `world-ready`.
+
+If `worldSavePath` already exists, this is reopen. The requested seed must match the world’s seed. A mismatch is permanent `world-seed-mismatch` and names both seeds. The world’s copied datapack hash must match the requested pack’s hash after preflight. A hash mismatch is permanent `world-pack-mismatch` and names both hashes, the pack folder, the world path, and the seed. Silent replacement of a saved world’s datapack is refused.
+
+`requestId` is the idempotency key. The same `requestId` while that start is queued, starting, live, or already finished returns the existing session id and does not queue a second world. A new Start click uses a new `requestId`. After a crash, Start again is a new `startMinecraftSession` with a new `requestId` and the same pack folder and seed.
+
+`acceptRuntimeEula` requires `confirmed: true` after the founder confirmed the EULA text. This package never writes EULA acceptance from `prepareRuntime` or start.
+
+### Readiness, snapshot, ports, stop, logs, diagnostics
+
+**`prepareRuntime` result**
+
+```text
+{
+  ok: true,
+  status,                 // "ready" | "missing-jdk" | "missing-jars" | "eula-needed"
+  minecraftVersion,
+  cachePath,
+  jdkPath,                // present when a JDK was found
+  jdkMatchesRelease,      // boolean
+  jarsPresent,            // boolean
+  eulaAccepted,           // boolean
+  help                    // one sentence the founder can act on
+}
+```
+
+`missing-jars` means the Minecraft game files for that version are missing from the cache. `chunk-sampler` currently plans the same setup result as `missing-game-files`. This package keeps `missing-jars` as its public code and maps the same cache inspection. `missing-jdk`, `missing-jars`, and `eula-needed` are setup results with `ok: true` and a help sentence.
+
+Default `downloadMissingGameFiles` is `false`, so Recheck inspects without a side-effect download. Runtime Setup Download passes `true` after confirmation. Start does not download. If start is invoked while the runtime is not ready, the accepted start fails permanently with `runtime-not-ready` and the setup status named.
+
+**Session snapshot (`getMinecraftSession`)**
+
+```text
+{
+  ok: true,
+  sessionId,
+  state,                  // none | queued | starting | world-ready | spectator-ready
+                          // | stopping | crashed | stopped | stopped-without-save | cancelled
+  packFolder,
+  seed,                   // decimal string
+  mode,                   // client | server
+  minecraftVersion,
+  cachePath,
+  worldPath,
+  ports,                  // { game?, query?, rcon? }  rcon password omitted
+  logPath,
+  lastEvent,
+  lastSequenceNumber,
+  lastError,              // { class, code, message, ...named fields } or null
+  requestId,
+  packContentHash,
+  generationSource,       // custom-pack | vanilla-datapack | experiment-snapshot | fixture-pack | vanilla-token
+  worldDatapackName,
+  sourcePackFolderMissing,
+  viewpoint               // { x, y, z } after spectator-ready
+}
+```
+
+Omitting `sessionId` returns the live session, or the most recent session if none is live, or `state: "none"`. An unknown id is permanent `unknown-session-id`.
+
+**Stop result**
+
+```text
+{
+  ok: true,
+  sessionId,
+  state,                  // "stopped" | "stopped-without-save"
+  worldPath,
+  saveResult,             // "saved" | "not-saved"
+  unsaved,                // required when saveResult is "not-saved"
+  logPath
+}
+```
+
+The world folder stays on disk in both cases.
+
+**Log read**
+
+```text
+{
+  ok: true,
+  sessionId,
+  logPath,
+  lines,                  // latest lines, newest last
+  logFileMissing          // true after a crash if the expected file is absent
+}
+```
+
+**Diagnostics (`getSessionDiagnostics`)** stay secondary: JDK path, cache path, pack folder, seed, world save path, launch command, ports, log path, prepare and start timings, pid, retry counts, last permanent or transient error. Telemetry does not replace world path, session state, or the Minecraft window.
+
+### Events
+
+```text
+{
+  sequenceNumber,         // strictly increasing per supervisor process
+  sessionId,
+  event,                  // queued | starting | world-ready | spectator-ready
+                          // | stopping | crashed | stopped
+  time,                   // ISO-8601
+  payload
+}
+```
+
+| Event | Payload |
+| --- | --- |
+| `queued` | sessionId, packFolder, seed, mode, requestId |
+| `starting` | sessionId, mode, packFolder, seed, minecraftVersion |
+| `world-ready` | sessionId, worldPath, ports, mode, packContentHash |
+| `spectator-ready` | sessionId, viewpoint `{ x, y, z }` |
+| `stopping` | sessionId, worldPath |
+| `crashed` | sessionId, logPath, packFolder, seed, worldPath |
+| `stopped` | sessionId, worldPath, saveResult (`saved` \| `not-saved` \| `cancelled`) |
+
+`sessionEvents` accepts an optional last-seen sequence number and replays from the session event log. Delivery is at least once. A gap is visible; Lab recovers with `getMinecraftSession`. Lab should not poll as a substitute for events.
+
+A queued start that is cancelled emits `stopped` with `saveResult: "cancelled"` and snapshot state `cancelled`. A start that fails before the process launches keeps a named `lastError` on the snapshot and emits `stopped` with `saveResult: "not-saved"` only if a world folder was created; otherwise the snapshot stays readable with the permanent error. `crashed` is reserved for unexpected process exit after launch.
+
+### Time budgets
+
+| Call | Budget | After the budget |
+| --- | --- | --- |
+| `prepareRuntime` inspect, no download | 5 seconds | permanent `prepare-timeout` naming cache path and version |
+| `prepareRuntime` download | retries with backoff for 15 minutes | transient-exhausted, names the file that failed |
+| `startMinecraftSession` return of `sessionId` | 1 second | the call still must return a session id; queueing is local |
+| pack preflight and copy | 30 seconds, including wait for an in-flight pack write | transient `pack-inspect-timeout` or the producer’s permanent pack code |
+| world-ready wait | no kill timeout; first generation may take several minutes | after 10 minutes still generating, snapshot stays `starting` with transient `world-still-generating`; the session continues |
+| `openSpectator` | waits until world-ready or 10 minutes | transient `world-not-ready` with current state; not a permanent failure solely because generation is unfinished |
+| `stopMinecraftSession` save | retries for 5 minutes | `stopped-without-save`, names world path and what was not saved |
+| `captureSessionView` | 30 seconds | transient `window-busy` if the window never became capturable |
+| port busy / process start hiccup | retry with backoff for 2 minutes | transient-exhausted with port or log path named |
+
+Lab should keep Recheck, Start’s later world-ready wait, Spectator, and Stop busy according to these budgets. A long first world-ready is not a failure.
+
+### Reattach after Lab process exit
+
+A live Minecraft session **survives** the Minecraft Lab process exiting. This package owns a local session supervisor and on-disk session records under `<cachePath>/sessions/`. After Lab restarts, `getMinecraftSession({})` or `getMinecraftSession({ sessionId })` describes the live session so Session Status can reattach, resubscribe to `sessionEvents`, and call stop or spectator. The Minecraft client window, if it was a client session, stays owned by that supervisor.
+
+### Concurrency and durability
+
+- First version: one live session at a time.
+- A second start while a session is live or stopping is accepted, queued, and given a `sessionId` immediately. Callers do not serialize starts.
+- `cancelQueuedSession` exists. It cancels only a start that is still `queued` and has not begun `starting`. After `starting`, cancel is permanent `session-already-starting`; Lab then uses Stop.
+- Background cache cleanup, log rotation, and leftover-process sweep yield to start, spectator, and stop. Those customer calls are not rejected or dropped.
+- World save on stop is kept, or stop waits and retries until the save finishes or the time budget ends with a named unsaved path.
+- A crash keeps pack folder, seed, world path, and log path.
+- Game jars, assets, and vanilla dumps stay in the local gitignored cache. This package never asks Lab to commit them.
+
+### Shared cache layout with `chunk-sampler`
+
+Default cache path: `~/.cache/minecraft-projects/game-files`, overridable by the caller or `MINECRAFT_GAME_CACHE`. Layout:
+
+```text
+<cachePath>/
+  versions/<minecraftVersion>/client.jar
+  versions/<minecraftVersion>/server.jar
+  libraries/
+  assets/
+  eula-accepted.json
+  worlds/                 # runtime world artifacts
+  sessions/               # session snapshots, event logs, process logs
+```
+
+Both packages inspect this cache. They do not download jars a second way. Phase 06 of `minecraft-session` will match the layout `chunk-sampler` implements if that package freezes a compatible tree first; the default path above is the shared target.
+
+### Error codes
+
+| Code | Class | Meaning |
+| --- | --- | --- |
+| `runtime-not-ready` | permanent until setup is fixed | Start while `missing-jdk`, `missing-jars`, or `eula-needed` |
+| `unknown-minecraft-version` | permanent | Version string is not a supported release id |
+| `cache-unwritable` | permanent | Cache path cannot be created or written |
+| `eula-not-confirmed` | permanent | `acceptRuntimeEula` without `confirmed: true` |
+| `pack-folder-required` | permanent | `packFolder` omitted |
+| `pack-folder-missing` | permanent | Path does not exist |
+| `pack-rejected-by-minecraft` | permanent | Datapack failed to load after launch; names log path |
+| `pack-incomplete` | permanent | Preflight `completeForSession` false; names missing ids |
+| `version-mismatch` | permanent | Pack format does not match `minecraftVersion` |
+| `requires-loader` | permanent | Pack cannot load as a data pack |
+| `world-seed-mismatch` | permanent | Existing world seed differs; names both seeds |
+| `world-pack-mismatch` | permanent | Existing world pack hash differs; names both hashes |
+| `world-unreadable` | permanent | World save exists and cannot be opened |
+| `unknown-session-id` | permanent | Named id |
+| `no-client-window` | permanent | Spectator or image capture requested on a server session |
+| `session-not-ready-for-spectator` | permanent | Spectator on stopped, crashed, or cancelled session |
+| `session-already-starting` | permanent | Cancel after the queued start began |
+| `seed-not-decimal-string` | permanent | Seed was not a decimal string |
+| `download-interrupted` | transient | Retried until the download budget ends |
+| `port-busy` | transient | Retried until the port budget ends |
+| `process-start-hiccup` | transient | Retried until the start budget ends |
+| `save-delayed` | transient | Stop retries until the save budget ends |
+| `world-not-ready` | transient | Spectator or capture before world-ready, after wait budget |
+| `world-still-generating` | transient | Snapshot after 10 minutes still `starting`; session continues |
+| `window-busy` | transient | Capture while the client window cannot be copied |
+| `pack-inspect-timeout` | transient | Preflight wait ended; start record stays readable |
+| `io-busy` | transient | Cache or world filesystem busy; retried with time-bounded backoff |
+
+Every failure Lab shows is classed permanent or transient, with a stable `code` and a message that names the relevant pack folder, seed, world path, session id, cache path, or log path.
+
+Forbidden contracts this package will not use: reject the start and tell the founder to click Start again; retry once then move on; require Lab to serialize starts; drop a queued start because cleanup is running; emit an error and discard pack folder or seed.
+
+### `captureSessionView`
+
+Included in the first implementation. Image format is PNG. Client world-ready sessions write the still to `outputImagePath`. Server sessions return `worldPath` and `no-window`. Lab can ship founder screens without Capture. The agent path still needs world path and logs even if Capture is unused.
+
+### Testing hooks for Lab Phase 06
+
+Lab integration tests call the public library, not a private Minecraft spawn path.
+
+1. Import the same public functions the Isolation Demo uses.
+2. Fixture pack for package tests lives at `packages/lib/minecraft-session/fixtures/vanilla-fixture-pack/`. Lab production screens load it only if the founder points at a folder.
+3. Fault injection, off by default, enabled for tests by `MINECRAFT_SESSION_FAULTS` or `enableSessionFaultInjection({ delayStopSaveMs, crashAfterReady, interruptDownload, dropEventSubscriber, failWorldSave })`:
+   - delay stop-save so a second start queues
+   - crash the session process
+   - interrupt a download
+   - drop an event subscriber
+   - fail a world save
+4. Stable error `code` values in the table above.
+5. `mode: "server"` runs with no display.
+6. After stop or crash, world path and log path remain readable.
+7. Concurrency proof commands, planning names: `make -C packages/lib/minecraft-session test` and `make -C packages/lib/minecraft-session test-integration`. They cover overlapping start during stop, two overlapping starts, and cache cleanup during start.
+8. Seed round-trip: `"9223372036854775807"` survives start, snapshot, events, crash, and reopen.
+
+### Answers Lab asked Phase 05 to settle
+
+1. Function names stay as listed. Start takes `minecraftVersion`, `cachePath`, and `requestId`, and can also bind version and cache from the last `prepareRuntime`.
+2. Record shapes are frozen above.
+3. Seed type is a decimal string.
+4. Time budgets are named above.
+5. A live session survives Lab process exit. Reattach with `getMinecraftSession` and `sessionEvents`.
+6. `cancelQueuedSession` exists for queued starts only.
+7. Error codes are listed above.
+8. `captureSessionView` writes PNG and is in the first implementation.
+9. First path is a data pack. `requires-loader` is the named failure if Fabric would be required.
+10. Shared cache path and layout are named above.
+
+### Rejected or deferred
+
+- Embedding the Isolation Demo inside Minecraft Lab.
+- Substituting a fixture pack when Lab omits `packFolder`.
+- Automatic spectator on world-ready.
+- Looking up Experiment ids in this package.
+- Requiring Lab to serialize starts.
+- Treating a multi-minute first world-ready as a start failure.
+- Committing or redistributing Minecraft jars.
+
+### Open questions
+
+- The exact Minecraft release id for “current targeted release” is chosen at Phase 06 from the then-current Java Edition release line.
+- worldgen-files Phase 05 may rename pack preflight or the vanilla session folder. This package will call the frozen worldgen-files inspection once that response exists. Until then, start still fails permanently with the pack folder named when the folder is missing or unloadable.
+- If `chunk-sampler` freezes a different default cache path, both packages should adopt one path before founder Runtime Setup ships. This response’s target is `~/.cache/minecraft-projects/game-files`.

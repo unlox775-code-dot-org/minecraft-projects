@@ -229,4 +229,134 @@ If a public function, event, or failure named in the package spec cannot be exer
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This package accepts the Isolation Demo as its standing founder/developer customer. The demo is a package-local factory floor. It is not another product. Phase 06 builds it from this response and the updated spec. `Spec Status` stays `unresolved` until that implementation is validated.
+
+The frozen library contract is the same contract promised to Minecraft Lab, recorded in `customers/minecraft-lab.md`. The demo calls those public functions. It does not reimplement launch, pack loading, spectator, save-on-stop, crash reporting, event sequencing, or runtime preparation.
+
+### Launch
+
+Accepted:
+
+```sh
+make -C packages/lib/minecraft-session demo
+make -C packages/lib/minecraft-session demo-agent
+```
+
+`demo` starts a local web status page in a desktop browser, about 1280×800 or wider, landscape, on the same development machine that runs Minecraft Java Edition. A successful client start also opens the Minecraft window. This is not an iPhone app, SwiftUI example, or Xcode target.
+
+`demo-agent` runs the same focus inputs as flags and the same public functions from the terminal, with no browser. Safe default for that loop: fixture pack, server mode, seed `42`. It prints session snapshot, world path, log path, pack hash, and optional capture image path.
+
+The demo lives in `packages/lib/minecraft-session/isolation-demo/` and does not import Minecraft Lab or Fast Preview Lab.
+
+### Screens, controls, and public functions
+
+Accepted surfaces:
+
+1. Status page
+2. Minecraft window
+3. Runtime details
+4. Logs
+5. Events and telemetry
+
+Accepted controls and the functions they call:
+
+| Control | Public function |
+| --- | --- |
+| Runtime badge / Recheck runtime | `prepareRuntime` with `downloadMissingGameFiles: false` |
+| Download missing files | `prepareRuntime` with `downloadMissingGameFiles: true`, after confirmation |
+| Accept EULA | `acceptRuntimeEula` with `confirmed: true` after the operator confirms the EULA text |
+| Start | `startMinecraftSession` |
+| Spectator | `openSpectator` |
+| Stop | `stopMinecraftSession` |
+| Inspect | `getMinecraftSession` |
+| Open logs | `getSessionLogs` |
+| Capture view | `captureSessionView` |
+| Cancel queued | `cancelQueuedSession` when the current session is still queued |
+| Reset | demo UI: stop if live, restore defaults; no library Reset function |
+
+Start uses the current focus inputs, including Minecraft version, cache path, pack folder, seed as a decimal string, client or server, world save, and a new `requestId` per Start click. If another session is live or saving, the card shows queued. The demo does not ask the operator to serialize starts.
+
+Spectator stays disabled until world-ready and stays disabled for a server session, with a plain explanation. A forced `openSpectator` on a server session returns permanent `no-client-window`.
+
+The Session Card shows session id, state, pack folder, seed, mode, ports, world path, log path, last event, last sequence number, last error, pack content hash, and viewpoint after spectator-ready. Named states: none, queued, starting, world-ready, spectator-ready, stopping, crashed, stopped, stopped-without-save, cancelled.
+
+Intermediate state is visible: queued, starting, and stopping. The page does not jump from Start to world-ready with no in-between.
+
+### Data modes and defaults
+
+Accepted labels:
+
+- **SAMPLE DATA** when Pack folder is the vanilla fixture pack at `packages/lib/minecraft-session/fixtures/vanilla-fixture-pack/`
+- **REAL PACK** when the operator pointed Pack folder at a folder they chose
+- **REAL WORLD SAVE** when World save points at an existing folder
+- **REAL RUNTIME** for cache path, JDK, downloads, and the Minecraft process
+- **GENERATED WORLD** when Minecraft actually generated or reopened the world
+
+Safe default on first open: fixture pack, real runtime, seed `42`, client, new world folder named from pack and seed.
+
+The library never substitutes the fixture when a caller omits `packFolder`. Only the demo UI fills that fallback before calling `startMinecraftSession`.
+
+The demo does not write Experiments and does not author a Biome Pack.
+
+### Before, during, and after each action
+
+Accepted as requested: No session and SAMPLE DATA on open; Recheck matches `prepareRuntime`; Start shows queued or starting then world-ready; client opens the window; server shows ports and world path with no window; Spectator shows spectator-ready and viewpoint; Open logs shows path and latest lines; Capture writes a PNG or returns `no-window`; Stop keeps the world path and reports saved or stopped-without-save; a second Start with that world save reopens the same world when the seed and pack hash match.
+
+### Reset
+
+Accepted. Reset stops a live session through `stopMinecraftSession` and waits for save or the named save failure. It restores focus inputs to the safe defaults and clears the Session Card, log pane, event feed, and telemetry disclosure. It leaves the fixture pack, game-file cache, EULA state, and world folders on disk. Default Reset is not a world wipe. A separate labeled delete action may remove a generated world the operator created in this demo; it does not delete an operator-chosen REAL WORLD SAVE unless that delete action names the path and asks for confirmation.
+
+### Failure simulations
+
+Accepted. Each simulation is labeled SIMULATION, calls the public functions or the test-only fault hooks, and explains the result on the Session Card or Runtime details:
+
+- Runtime not ready
+- Missing pack folder
+- Pack rejected / pack incomplete, with missing ids named
+- World save seed mismatch
+- Spectator too early or on a server
+- Start while stopping, queued rather than rejected
+- Crash, with pack folder, seed, world path, and log path kept
+- Stop without save
+- Event gap, recovered with Inspect
+- Download interrupt, retried with backoff bounded by time
+
+Fault hooks: `MINECRAFT_SESSION_FAULTS` or `enableSessionFaultInjection(...)`, off by default. A simulation does not corrupt the real cache or a real world unless the operator opts into a labeled destructive check. After a simulation, Reset or a new Start still works.
+
+Permanent versus transient stays visible.
+
+### Event feed and diagnostics
+
+Accepted events: `queued`, `starting`, `world-ready`, `spectator-ready`, `stopping`, `crashed`, `stopped`, each with sequence number, session id, time, and payload. The feed filters by session id. Safe default is live events. Recorded playback is allowed only when labeled PLAYBACK.
+
+Telemetry stays in the Events and telemetry disclosure: JDK lookup, download progress, EULA check, pack copy into the world, process pid, port bind, save duration, retry attempts, leftover-process sweep, pack inspection duration, pack hash, and `waitedForWrite`. The event feed and the telemetry list stay separate. `getSessionDiagnostics` supplies the secondary record.
+
+### Agent companion
+
+Accepted. `demo-agent` uses the same public functions. Spectator flight stays human. The agent still receives spectator-ready and the viewpoint if it asks. `captureSessionView` writes a PNG in the first implementation.
+
+### Click-through
+
+The requested twelve-step tour is the demo validation path, plus reopen after stop, REAL PACK start, queued start during save, labeled failure simulations, Reset without deleting the saved world, and `demo-agent` in server mode.
+
+### Rejected or out of scope
+
+- Experiment saving, listing, or notes
+- Writing or explaining a Biome Pack as a demo job (preflight may call worldgen-files; the demo does not become a pack author)
+- Fast Preview, Block Volume generation, or seed-sweep drawing
+- A second Minecraft Lab inside this package
+- Hidden demo-only launch APIs that production customers cannot call
+- Silent EULA acceptance
+- Deleting a REAL WORLD SAVE on default Reset
+
+### Tradeoffs
+
+- Recheck does not download. Download is a separate confirmed write, matching the request for Recheck versus Download missing files.
+- The fixture pack exists only as the demo fallback. Production callers, including Minecraft Lab, must pass a real pack folder or the `vanilla` token.
+- Pack completeness inspection depends on worldgen-files. If that producer’s Phase 05 response is not merged yet, start still refuses a missing or unloadable folder with the pack path named.
+- One live session at a time remains the first-version limit. A second Start is queued, not run in parallel.
+
+### Open questions
+
+- Exact Minecraft release id at Phase 06.
+- Whether worldgen-files names a session-ready vanilla datapack folder that this demo should offer beside the fixture. Until then, SAMPLE DATA is the package fixture datapack, and a vanilla fly-through can pass the `vanilla` token.
