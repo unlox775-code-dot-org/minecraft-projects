@@ -1,0 +1,7 @@
+STATUS: succeeded
+SUMMARY: Wrote the experiment-store customer request for worldgen-files pack snapshot inventory, copy, loadability, and failure behavior.
+DETAILS:
+Filled section 2 of packages/lib/worldgen-files/customers/experiment-store.md from the experiment-store perspective.
+Requested a library import on saveExperiment: inventory the caller pack folder, copy the listed files, persist roles/hashes/loadable/missingReferences, and refuse write-incomplete or partial snapshots.
+Preferred inventoryPackForSnapshot; acceptable alternative is listVanillaBiomes plus explainBiomePack plus readPackFile if biomeName can be omitted.
+Left producer understanding and producer response sections unchanged. No other product files were edited.
