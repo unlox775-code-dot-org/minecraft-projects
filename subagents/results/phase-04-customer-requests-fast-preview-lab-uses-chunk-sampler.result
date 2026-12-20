@@ -1,0 +1,4 @@
+STATUS: succeeded
+SUMMARY: Wrote Fast Preview Lab's customer request for chunk-sampler as an in-process library contract covering generate, sweep, inspect, events, and save-ready volume files.
+DETAILS:
+Filled only the middle third of packages/lib/chunk-sampler/customers/fast-preview-lab.md. The request confirms the producer understanding, prefers a library import over embedding the Isolation Demo or running a separate service, and names the operations, data fields, events, failure codes, queue/hold/cancel behavior, 64-bit seeds, bulk block-grid access, testing hooks, and Phase 05 confirmation points this app needs. Producer-understanding and producer-response sections were left unchanged.
