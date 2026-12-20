@@ -1,0 +1,4 @@
+STATUS: succeeded
+SUMMARY: Expanded the chunk-sampler product spec, README, Isolation Demo notes, and producer-side customer understanding; spec remains unresolved.
+DETAILS:
+Wrote a complete Phase 03 product spec for packages/lib/chunk-sampler covering goals, lib boundary, no durable data ownership, interface inventory, Isolation Demo screens and data modes, events, validation, and first implementation checklist. Filled the top third of customers/00-isolation-demo.md, customers/fast-preview-lab.md, and customers/experiment-store.md. Left customer-request and producer-response sections as TODO placeholders. Spec Status remains unresolved. Edited only packages/lib/chunk-sampler plus this result file.
