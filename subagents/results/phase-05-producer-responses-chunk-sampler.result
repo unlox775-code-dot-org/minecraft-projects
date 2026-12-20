@@ -1,0 +1,9 @@
+STATUS: succeeded
+SUMMARY: Wrote chunk-sampler producer responses for the Isolation Demo, Fast Preview Lab, and experiment-store, and updated the package spec to the accepted Phase 05 contract.
+DETAILS:
+Filled only section 3 of packages/lib/chunk-sampler/customers/00-isolation-demo.md, customers/fast-preview-lab.md, and customers/experiment-store.md.
+Accepted in-process library import, structured results, 64-bit decimal-string seeds, published .chunkvol formatVersion 1, getBlockGrid, getRuntimeStatus, shared generate/sweep queue, held volumes, and the Isolation Demo factory-floor controls.
+Confirmed experiment-store first implementation reads and summarizes caller-supplied volume files and does not generate.
+Rejected store-initiated generation, events as the store save trigger, Fast Preview 3D drawing inside this package, and JavaScript numbers as the seed contract.
+Updated packages/lib/chunk-sampler/docs/specs/20261219180913-initial-chunk-sampler.md, README.md, and isolation-demo/README.md to match. Spec Status remains unresolved.
+Open Phase 06 items: exact Minecraft version/JDK pin, and worldgen-files preflight export names.

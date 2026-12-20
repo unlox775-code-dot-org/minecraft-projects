@@ -314,4 +314,180 @@ Until those answers exist, this store will treat an unreadable or invalid volume
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This section is written from `packages/lib/chunk-sampler`. Phase 05 pins the volume-file read contract experiment-store will import on `saveBlockVolume`. Implementation waits until Phase 06. The initial spec stays `Spec Status: unresolved`.
+
+The preferred integration is accepted: experiment-store imports this package as an in-process library and uses it to read and summarize a volume the caller already has. This store is not required to generate chunks in the first implementation.
+
+### Accepted requests
+
+**Import and first-save path.** Accepted.
+
+- Package entry: depend on `packages/lib/chunk-sampler` and import the library module. Planning module path: `packages/lib/chunk-sampler` public library exports.
+- First save path calls only `readVolumeFile`, optional `readVolumeBytes`, and `summarizeBlockVolume`.
+- Confirmation: this store is **not** required to call `prepareRuntime`, `generateBlockVolume`, `sweepSeeds`, `generationEvents`, `cancelGeneration`, `releaseVolume`, `readBlock`, `surfaceHeight`, `getBlockGrid`, or `writeSurfacePng` in the first implementation.
+- Fast Preview Lab and this package’s Isolation Demo write the working volume file. This store copies verified bytes after a successful read and summary.
+
+**Rejected alternatives, as this store already judged them.** Alternative A (opaque byte copy with no sampler import), Alternative B (store-initiated generate), Alternative C (persist from `generationEvents`), and Alternative D (separate service or embedded Isolation Demo) stay rejected for the first contract. Generation stays out of the durability authority.
+
+**Structured results.** Accepted. Every read and summary returns a result object. Failures carry `class: "permanent" | "transient" | "setup"`, a stable `code`, `reason`, and the volume path, seed, pack folder, and region when those exist. Thrown exceptions are not the contract.
+
+**Volume file read.** Accepted, with these pinned shapes.
+
+```text
+readVolumeFile(volumePath)
+  -> {
+    ok: true,
+    volume,
+    volumePath,
+    formatVersion,          // 1 for the first published format
+    contentHash,            // sha256:<hex> of the exact file bytes
+    seed,                   // decimal string, 64-bit-safe
+    packFolder,
+    packContentHash,        // sha256:<hex> recorded at generation; always present after a successful generate
+    minecraftVersion,
+    region: { originX, originY, originZ, sizeX, sizeY, sizeZ },
+    generationDepth,
+    generationTimeMs,
+    requestId?,
+    sweepId?,
+    sequenceNumber?,
+    generationSource?,      // custom-pack | vanilla-datapack | fixture-pack
+    failure: null
+  }
+
+readVolumeBytes(bytes, optionalSourcePath?)
+  -> same success shape; volumePath is optionalSourcePath when the caller names one
+```
+
+`readVolumeFile` refuses:
+
+- missing or unreadable path: permanent `cannot-read-volume`, path named
+- truncated, unknown, or incomplete file: permanent `invalid-volume`, path named
+- unknown `formatVersion`: permanent `unknown-format-version`, version and path named
+- scratch Minecraft world folder presented as a volume: permanent `not-a-volume-file`, path named
+- missing seed, region, or generation depth inside the file: permanent `invalid-volume`, path named
+
+Concurrent reads of the same completed file succeed. Callers do not serialize volume-file reads. Background scratch-world deletion does not delete or rewrite a caller-chosen volume file and does not reject the read.
+
+**Volume summary.** Accepted.
+
+```text
+summarizeBlockVolume(volume)
+  -> {
+    ok: true,
+    seed,                   // decimal string
+    packFolder,
+    packContentHash,
+    minecraftVersion,
+    region,
+    generationDepth,
+    generationTimeMs,
+    blockCounts,            // map of block id -> count; air is included
+    minSurfaceHeight,
+    maxSurfaceHeight,
+    failure: null
+  }
+```
+
+Malformed volume is permanent `invalid-volume`. The same completed volume returns the same summary. The read does not mutate the file.
+
+**Published volume-file format.** Accepted. One format serves Fast Preview Lab, this store, and the Isolation Demo.
+
+| Item | First published value |
+| --- | --- |
+| Extension | `.chunkvol` |
+| `formatVersion` | `1` |
+| Encoding | UTF-8 JSON document |
+| Identity fields inside the file | `formatVersion`, `minecraftVersion`, `packFolder`, `packContentHash`, `generationSource`, `seed` (decimal string), `region`, `generationDepth`, `generationTimeMs`, optional `requestId` / `sweepId` / `sequenceNumber`, `palette`, `axisOrder` (`x-then-z-then-y`), `indices` |
+| Block grid | every cell in the region; `readBlock` agrees with the stored indices |
+| `contentHash` | SHA-256 of the exact file bytes, lowercase hex, prefixed `sha256:`. A store copy of those bytes has the same hash after the original path is gone |
+| Partial write | `writeVolumeFile` writes a temporary sibling file, then renames. A truncated or leftover temp file is never a successful volume. `readVolumeFile` returns `invalid-volume` |
+| Fixture volume | `packages/lib/chunk-sampler/fixtures/volumes/fixture-default.chunkvol` — small complete volume, loadable with no JDK, known seed, region, block counts, and `contentHash` |
+| Matching fixture pack | `packages/lib/chunk-sampler/fixtures/packs/sample-hills/` |
+
+Round-trip: `writeVolumeFile` then `readVolumeFile` then `summarizeBlockVolume` returns the same seed, region, block counts, and block ids. A stored copy remains a legal `readVolumeFile` input. Reopen of a completed `.chunkvol` needs no JDK and no game files.
+
+**64-bit seeds.** Accepted. Seed fields on the Block Volume, `summarizeBlockVolume`, `readVolumeFile`, `readVolumeBytes`, sweep results, events, and failure objects are decimal strings. A JavaScript number is not the stored form. This store may compare the file seed with the `saveBlockVolume` seed as strings. A mismatch is the store’s permanent save failure; this package exposes the file seed so that comparison is possible.
+
+**`packContentHash`.** Accepted as present on a successful generated volume and in the volume file. Algorithm: SHA-256 of sorted relative paths plus file bytes of the completed pack folder at generation time, lowercase hex, prefixed `sha256:`. If worldgen-files later returns the same hash from generation preflight, this package records that value. A volume file missing `packContentHash` is permanent `invalid-volume`. This store does not invent a pack fingerprint from the volume grid.
+
+**Failure object for `saveSeedFailure`.** Accepted.
+
+```text
+{
+  class: "permanent" | "transient" | "setup",
+  code,
+  reason,
+  packFolder,
+  seed,                 // decimal string
+  region,
+  requestId?,
+  sweepId?,
+  sequenceNumber?
+}
+```
+
+A failed generate is not a successful empty volume. Setup codes `missing-jdk`, `missing-game-files`, and `eula-needed` name the setup gap. This store still does not call `prepareRuntime`.
+
+**Codes this store maps on the save path.**
+
+| Code | Class | Store meaning |
+| --- | --- | --- |
+| `cannot-read-volume` | permanent | do not mark the seed finished; name path |
+| `invalid-volume` | permanent | truncated, malformed, or missing identity fields |
+| `not-a-volume-file` | permanent | scratch world or other non-volume path |
+| `unknown-format-version` | permanent | name version and path |
+| `io-busy` | transient | producer already retried with time-bounded backoff; store may retry the same save idempotency key |
+| `volume-changed` | permanent | listed `contentHash` no longer matches the file bytes |
+
+Seed disagreement, missing region, and missing generation depth are detected by this store from the successful read result, or by `invalid-volume` when those fields are absent from the file.
+
+**Concurrency and customer-first rules.** Accepted. `readVolumeFile` and `summarizeBlockVolume` run concurrently with other reads of the same completed file and with Fast Preview Lab still holding or drawing that volume. A busy read is backpressure, not a dropped record. Cache cleanup, scratch-world deletion, and log rotation do not reject a volume-file read and do not discard a volume file the caller handed to this store. After this store copies the file, `readVolumeFile` of the store copy succeeds.
+
+Queue, hold, and `releaseVolume` stay between Fast Preview Lab and this package. A volume that was generated and never handed to `saveBlockVolume` is not this store’s record.
+
+**Events.** Accepted as this store requested: `generationEvents` are notifications, not the save trigger. Callers call `saveBlockVolume` and `saveSeedFailure`.
+
+**Diagnostics snapshot from a finished volume read.** Accepted: volume path, format version, content hash, seed, region, generation depth, pack folder, pack content hash, Minecraft version, block counts, height range, generation time, duration of the read and summary, and last failure object.
+
+**Testing hooks.** Accepted as package-local fixtures that include no Minecraft jars and no vanilla dumps:
+
+1. Documented fixture volume file at the path above.
+2. Matching fixture pack.
+3. Truncated or unknown-format file fixture: `fixtures/volumes/truncated.chunkvol` → `invalid-volume`.
+4. Missing path → `cannot-read-volume`.
+5. Scratch-world folder fixture or documented test helper that presents a world directory → `not-a-volume-file`.
+6. Fixture volume seed is readable so this store can prove seed `42` handed to `saveBlockVolume` with seed `43` fails.
+7. Two `readVolumeFile` calls of the fixture return the same seed, summary, and `contentHash`.
+8. Concurrent read of the same fixture succeeds without caller serialization.
+9. Store-copy round trip: after bytes are copied, `readVolumeFile` of the copy returns the same summary and hash.
+10. Documented example failure object with pack, seed, region, `class`, and `code`.
+11. Headless `readVolumeFile` and `summarizeBlockVolume` with no Isolation Demo and no browser.
+
+A fixture volume may stand in for a live generate when JDK or game files are absent. Cross-package tests still use the real store.
+
+**Cancel and seed states.** Accepted. Cancelled remaining sweep seeds are not missing and not failed unless a caller saves them that way. First store implementation keeps finished, failed, and missing.
+
+### Rejected requests
+
+- This store calling `generateBlockVolume` or `sweepSeeds` to fill a missing seed in the first implementation.
+- This store treating `generationEvents` as the durability trigger.
+- A private store-side volume-file parser. This package owns the format.
+- Saving a successful empty volume for a failed generate.
+- Treating a sampler event sequence number as this store’s write-log sequence. Both numbers may be persisted; they are different logs.
+
+### Tradeoffs
+
+- Reading and summarizing on save is slower than copying bytes blindly. The extra read is accepted so a partial file, a scratch world, or a seed mismatch cannot become a durable finished volume.
+- JSON `.chunkvol` files are larger than a packed binary grid. First-slice regions are bounded, and agents plus this store can inspect the file without a private decoder. A later formatVersion may add a compact encoding; version `1` stays readable.
+- `contentHash` is of the file bytes, so a store copy compares equal. It is not a hash of a separately canonicalized payload. Rewriting the same volume with different JSON whitespace would change the hash; `writeVolumeFile` emits one stable serialization.
+
+### Open questions
+
+These do not block the first save-path contract:
+
+- Exact targeted Minecraft version string is pinned in Phase 06.
+- If worldgen-files Phase 05 publishes a different pack-hash algorithm, this package will record that published hash on new volumes and document both the algorithm and the field. Existing fixture files keep a known `packContentHash`.
+- A later spec may ask this store to fill missing seeds. That remains a new consumer request.
+
+Until Phase 06 implements this surface, this store’s stated fallback still holds: an unreadable or invalid volume file is a permanent `saveBlockVolume` failure that names the experiment id, seed, and path, and the seed stays unfinished.

@@ -201,4 +201,70 @@ This request is met when I can launch the package-local demo, operate every publ
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This section is written from `packages/lib/chunk-sampler`. Phase 05 pins the Isolation Demo contract. Implementation waits until Phase 06. The initial spec stays `Spec Status: unresolved`.
+
+The customer request is the factory-floor job this package will build: a package-local page that operates every public operation, plus the same operations on a no-browser agent path. Fast Preview Lab and Minecraft Lab stay closed.
+
+### Accepted requests
+
+**Launch, runtime, and independence.** Accepted.
+
+- Human path: `make -C packages/lib/chunk-sampler demo`.
+- Runtime: local web page from `packages/lib/chunk-sampler/isolation-demo/`, desktop browser, about 1280×800 or wider, landscape.
+- First implementation URL: `http://127.0.0.1:8765/` unless that port is taken. The launch command prints the URL.
+- The demo calls the same public library operations production customers call. It does not generate terrain itself, invent block ids, or keep a second copy of package behavior.
+- Generation uses Minecraft’s own generator and opens no client window.
+- Agent path accepted as requested:
+
+```sh
+make -C packages/lib/chunk-sampler demo-agent ARGS="prepare --version <ver> --cache <path>"
+make -C packages/lib/chunk-sampler demo-agent ARGS="generate --pack <folder> --seed 42 --region default --out <volume-file>"
+make -C packages/lib/chunk-sampler demo-agent ARGS="sweep --pack <folder> --seeds 42,43,44 --region default --out <folder>"
+```
+
+Those commands print readiness, request ids, volume summaries, seed sequence numbers, and failure reasons, and they write volume files. `--region default` expands to origin `X=-16, Y=-32, Z=-16`, size `32×64×32`. Seeds on the agent path are decimal strings so 64-bit values survive.
+
+**Screens.** Accepted. Generate is the default tab. Seed Sweep, Runtime, and Details follow the requested questions. Request ids stay on Details and on the event feed. The primary story is pack, seed, region, blocks, and named failures.
+
+**Focus inputs and safe defaults.** Accepted exactly as requested: current targeted Minecraft release, harness game-file cache, fixture pack, seed `42`, eight sequential seeds, default origin box, generation depth `blocks`. The fixture pack lives at `packages/lib/chunk-sampler/fixtures/packs/sample-hills/` and is labeled SAMPLE DATA until Pack folder points at a real pack.
+
+**Data modes.** Accepted. Yellow SAMPLE DATA with FIXTURE on the pack name; green REAL PACK with the actual folder path; Runtime is a real read-only check of this machine; Generate and Sweep results are generated; sandbox volume and PNG export write only to a chosen folder under orange SANDBOX WRITE. Export stays off until a path is chosen. The demo never writes the experiment store.
+
+**Controls.** Accepted: focus inputs, Runtime badge, Check runtime, Download game files into the gitignored cache only, Generate, Sweep, Cancel, finished seed row, Block Map cell inspect, Load volume file, Export volume, Export PNG, Reset, and labeled SIMULATION failure controls on Details. EULA acceptance stays a human step. The demo names the missing acceptance.
+
+**Public operations the demo calls.** Accepted. The demo operates `prepareRuntime`, `getRuntimeStatus`, `generateBlockVolume`, `sweepSeeds`, `generationEvents`, `getGenerationRequest`, `getGenerationSnapshot`, `cancelGeneration`, `readBlock`, `surfaceHeight`, `summarizeBlockVolume`, `getBlockGrid`, `writeVolumeFile`, `readVolumeFile`, `writeSurfacePng`, and `releaseVolume`. Block Map drawing uses `getBlockGrid` so the page does not call `readBlock` once per cell. Cell hover still uses `readBlock` and `surfaceHeight`.
+
+**Outputs, intermediate state, and explanations.** Accepted. Generate shows Block Map on the left and Volume Panel on the right. After acceptance the Volume Panel shows queued, running, finished, failed, or cancelled. Success fills a top-down Block Map colored by block type and shows seed, region, block counts, generation time, and height range, plus the one-sentence explanation. Failure names pack folder, seed, region, failure class, and reason. An empty volume is never shown as success. Sweep rows show seed id, sequence number, and status. A missing sequence stays visible as a gap. One failed seed leaves the others running.
+
+**Event feed.** Accepted on Generate and Seed Sweep. Events are `sweep-progress`, `volume-ready`, and `volume-failed`, each with sequence number, request id, seed, and status. A gap names the missing sequence range. Details holds internal telemetry.
+
+**Failure simulations.** Accepted, labeled SIMULATION, for one run, then off: missing pack folder, pack failed to load, one seed fails while others finish, generator process crash with time-bounded retry, queue wait / busy, region too large, event-sequence gap, and background cache cleanup during generate. Runtime readiness remains the real machine answer. Simulations do not delete the real cache, rewrite a real pack, or change EULA state.
+
+**Reset.** Accepted. Reset restores the safe defaults, clears maps, panels, sweep rows, and the current event feed, and leaves downloaded game files, EULA state, and real pack folders untouched. If generation is running, Reset cancels that request first and keeps already-finished volumes until the demo has received them. After Reset, SAMPLE DATA is visible again.
+
+**Customer-first checks.** Accepted. Two Generate clicks in a row are both accepted; the second queues; neither is dropped. Cancel during a sweep leaves finished seeds. A failed seed names pack, seed, and region while other seeds finish. Generate during cache cleanup still finishes, and the volume stays available until the demo has received it.
+
+**What the demo leaves to other products.** Accepted. Fast Preview Lab draws the 3D orbit view. Minecraft Lab starts the game. worldgen-files writes the Biome Pack. experiment-store saves experiments. The top-down Block Map is the factory-floor view of generated land.
+
+### Rejected requests
+
+- Embedding Fast Preview Lab’s orbit, zoom, Slice Y, or seed filmstrip. Those belong to the app.
+- Writing or explaining a Biome Pack from this demo. The demo may show pack preflight results; authoring stays with worldgen-files.
+- Saving experiments or opening Minecraft.
+- Treating a sample JDK story as this machine’s Runtime answer.
+- A second generation implementation inside the demo page.
+
+### Tradeoffs
+
+- The Block Map is top-down colored blocks. That is enough to operate generation alone. Interactive 3D stays in Fast Preview Lab.
+- `writeSurfacePng` is a cheap top-down companion for the agent path and sandbox export. It is not the Fast Preview 3D export.
+- Failure simulations are demo controls over the real library, not a second generator. A simulation that cannot be injected safely is refused with a named reason rather than damaging the local cache.
+- Reset clears the demo session. It does not call `releaseVolume` on a finished volume the operator has not yet displayed or exported; those volumes stay held until receipt.
+
+### Open questions
+
+- The exact targeted Minecraft release string and matching JDK version are pinned in Phase 06 from the current Java Edition release line. The demo Runtime tab shows whatever that pin is.
+- Fixture pack files must satisfy the generation layout worldgen-files publishes. If that Phase 05 response names a different `pack_format`, Phase 06 updates the fixture to match. The SAMPLE DATA contract stays.
+- Queue wait `busy` needs a documented caller time limit in Phase 06. Default wait is 30 seconds when the demo names none.
+
+The click-through tour and acceptance criteria in section 2 are the Phase 06 demo validation for this customer.
