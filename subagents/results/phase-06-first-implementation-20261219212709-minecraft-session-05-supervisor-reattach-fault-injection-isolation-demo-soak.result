@@ -1,0 +1,14 @@
+STATUS: succeeded
+SUMMARY: Implemented minecraft-session spec 05 supervisor reattach, fault injection, Isolation Demo, and soak; acceptance proofs passed.
+DETAILS:
+Implemented the package-owned local supervisor so a live Minecraft session survives the library caller exiting. Session records, event logs, and process logs live under `<cachePath>/sessions/`. After restart, `getMinecraftSession` reattaches, `sessionEvents` can replay, stop still saves or reports `stopped-without-save`, and spectator still works on a reattached client session. `enableSessionFaultInjection` and `MINECRAFT_SESSION_FAULTS` are off by default. The Isolation Demo status page and `demo-agent` call the public functions, with SAMPLE DATA / REAL PACK banners, Reset, and labeled failure simulations.
+
+Also fixed cache-scoped `getMinecraftSession({ cachePath })` so a lookup on one cache does not return a live session from another cache, made `crashAfterReady` one-shot so a later Start still works, and kept one supervisor per cache.
+
+Validation:
+- `make -C packages/lib/minecraft-session test` — 78 tests, 78 passed, 0 skipped
+- `make -C packages/lib/minecraft-session test-integration` — 21 tests, 21 passed
+- Isolation Demo click-through tour steps 1–12 succeeded, including client window, spectator-ready, PNG capture, REAL PACK, queued start while stopping, labeled simulations, Reset, and `demo-agent`
+- `make -C packages/lib/minecraft-session demo` served the status page
+
+Spec 05 is marked resolved. Customer docs and the package README were not edited.

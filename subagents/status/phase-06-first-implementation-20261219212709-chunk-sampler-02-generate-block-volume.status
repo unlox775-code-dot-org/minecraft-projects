@@ -1,0 +1,16 @@
+succeeded
+packages/lib/chunk-sampler/02-generate-block-volume.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/phase-06-first-implementation-20261219212709-chunk-sampler-02-generate-block-volume.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-chunk-sampler-02-generate-block-volume.result
+summary: Implemented chunk-sampler spec 02 generateBlockVolume through Minecraft's generator; acceptance tests passed.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Built packages/lib/chunk-sampler spec 02 only. generateBlockVolume preflights the pack with worldgen-files inspectPack, accepts well-formed requests immediately, queues a second generate while one generator runs, starts Minecraft 26.4.1 server.jar with nogui, cuts the requested region from the generated overworld, and returns a Block Volume or a named failure. waitForGenerationRequest observes completion until spec 03 adds getGenerationRequest and generationEvents. Transient generator crashes retry with time-bounded backoff. Setup gaps fail with missing-jdk, missing-game-files, or eula-needed. Background cleanup yields to accepted and queued generates and does not discard a finished volume.
+
+The SAMPLE DATA fixture pack was updated so Minecraft can load it. Fixture pack hash is sha256:b87bf0dc7be8be91e61d91ad8b688f3e751311373e036cdaf0f5d8f00b35a771. Fixture volume contentHash is sha256:a37423884f2153fd88973d8d42829a0cd8c8a4ec89c2a7b48644f68338c6deba. README and chunk-sampler customer pins were updated.
+
+Ran make -C packages/lib/chunk-sampler test: 23 passed, 0 failed, 0 skipped. Spec 02 is resolved.
+
+Left undone: sweep/queue/hold/cancel/events (spec 03), Isolation Demo / demo-agent (spec 04), and soak (spec 05). experiment-store still keeps its own older fixture-volume copy; that package was not edited.

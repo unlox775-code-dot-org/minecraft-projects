@@ -291,7 +291,7 @@ This request is met when I can launch the package-local demo, operate every publ
 
 ## 3. Producer response
 
-This response is written from `packages/lib/worldgen-files`. The Isolation Demo stays this package’s factory floor and standing human customer. Phase 06 builds the runnable page and `demo-agent` from the updated spec. This spec stays `Spec Status: unresolved` until that implementation is validated.
+This response is written from `packages/lib/worldgen-files`. The Isolation Demo stays this package’s factory floor and standing human customer. Phase 06 built the runnable page and `demo-agent` from spec `03-isolation-demo-concurrency-write-recovery.md`.
 
 ### Accepted request
 

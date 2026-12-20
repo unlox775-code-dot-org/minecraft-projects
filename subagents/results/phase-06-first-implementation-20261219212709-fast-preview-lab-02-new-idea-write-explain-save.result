@@ -1,0 +1,10 @@
+STATUS: succeeded
+SUMMARY: Built Fast Preview Lab spec 02: New Idea write, explain, propose, and durable save against real worldgen-files and experiment-store.
+DETAILS:
+Implemented New Idea on the existing Fast Preview Lab shell. The founder can describe a biome, write or propose a pack into a local working folder, see guess notes and explain-this-file roles, and save an Experiment only after experiment-store keeps the record. The app imports worldgen-files write/explain/inspect/read and experiment-store save/get/list. It queues overlapping Write pack and Save clicks, retries transient saves with time-bounded backoff until kept or a named permanent failure, and never shows saved before the store keeps the snapshot.
+
+Acceptance checks: New Idea is reachable from the shell; the hill idea fills pack files, guess notes, and workshop:steep_hills; Explain labels hills or geometry, surface, and features; missing feature ids are named and a saved Experiment stays; uninterpreted phrases stay visible; empty idea returns idea-empty; vanilla cache writes return destination-read-only; Propose pack rewords, writes, explains, and stops without replacing a saved pack; listExperiments shows the idea only after keep; kill/reopen keeps the snapshot; working-folder edits do not change the saved pack; a second idea creates a second Experiment; overlapping writes queue; Clear leaves the working folder and saved Experiment; a held store lock retries until saved.
+
+Ran `make -C apps/fast-preview-lab test`: 26 passed, 0 failed. Live launch wrote the hill pack, explained roles, and saved Experiment exp_89176b08 only after the store kept it. Spec 02 is resolved.
+
+Left undone: Preview generate/3D/PNG, Seed Sweep, Experiments reopen, the agent path, and Minecraft Lab handoff, which belong to later numbered specs. Browser pixel verification was not available in this session; launch, HTML, CSS, and live API checks were used instead.

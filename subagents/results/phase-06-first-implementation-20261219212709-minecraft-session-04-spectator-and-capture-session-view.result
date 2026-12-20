@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Implemented minecraft-session spec 04 spectator and PNG capture; real client-window proofs passed.
+DETAILS:
+Implemented `openSpectator` and `captureSessionView` in `packages/lib/minecraft-session`. Spectator is never automatic. After a client world is ready, `openSpectator` puts the live player in spectator above generated land near spawn, fills snapshot `viewpoint`, and emits `spectator-ready`. Spectator, capture, start, and stop share the session worker queue. Server spectator fails permanently with `no-client-window`. `captureSessionView` writes a PNG of a live client world, or returns `{ worldPath, reason: "no-window" }` for a server session.
+
+Validation: `make -C packages/lib/minecraft-session test` — 57 tests, 57 passed, 0 skipped. Spec 01–03 tests still pass. Spec 04 proofs used a real Minecraft 26.4.1 Java client window, including the 10-minute unfinished-generation wait and the 30-second busy-window capture retry.
+
+Left undone: spec 05 Isolation Demo, supervisor reattach, fault injection, and soak.

@@ -132,9 +132,9 @@ worktree.
 ### Phase 03: Product Specs
 
 Phase 03 is the first shell-run background-agent phase. The same `make phase-3`
-command dispatches to Codex (default, local worktree) or Cursor Cloud Agents
-(`HARNESS_AGENT_PROVIDER=cursor`, remote branch/PR). See **Shell Scripts And
-Runner** for the provider switch.
+command dispatches to Codex (default, local worktree) or local Cursor Agent
+(`HARNESS_AGENT_PROVIDER=cursor`, `cursor-agent` editing this worktree). See
+**Shell Scripts And Runner** for the provider switch.
 
 Human:
 
@@ -990,17 +990,22 @@ If the project uses Codex, the scripts invoke Codex with the phase prompt, wait
 for completion, write logs, then move to the next relationship. Codex edits the
 local worktree.
 
-If the project uses Cursor (`HARNESS_AGENT_PROVIDER=cursor`), the scripts launch
-Cursor Cloud Agents through `POST https://api.cursor.com/v0/agents` using
-`CURSOR_API_KEY` as Basic-auth username. Those agents edit a remote branch and
-pull request, not the local worktree. Default `HARNESS_CURSOR_WAIT=0` is
-fire-and-forget: launch success leaves status `running` plus `agent_id` so
-`make watch`, `make cursor-status`, and a human or Grok Bot can monitor and
-merge. `HARNESS_CURSOR_WAIT=1` polls until the API reports a terminal state.
-Combined planning commands (`make phase-2-5` / `phase-3-5`) stop after launching
-a Cursor round; merge the PRs and `git pull` before the next phase. Use
-`HARNESS_CURSOR_DRY_RUN=1` to exercise the Cursor path without calling the API
-or Codex. Do not commit `CURSOR_API_KEY`.
+If the project uses Cursor (`HARNESS_AGENT_PROVIDER=cursor`), the scripts invoke
+the local `cursor-agent` binary against this worktree. The working directory is
+the repository root. The exact invocation is:
+
+```sh
+cursor-agent --print --force --trust --sandbox enabled \
+  --workspace "$HARNESS_ROOT_DIR" [--model MODEL] "$prompt"
+```
+
+The runner looks for the binary in this order: `CURSOR_AGENT_BIN`, `cursor-agent`
+on `PATH`, then `$HOME/.local/bin/cursor-agent`. `CURSOR_API_KEY` is not
+required when `cursor-agent` is already logged in. Local Cursor jobs wait for
+the process to exit, write logs and status files, then continue, the same way
+Codex jobs do. Combined planning commands (`make phase-2-5` / `phase-3-5`) can
+commit each Cursor round and continue. Use `HARNESS_CURSOR_DRY_RUN=1` to
+exercise the Cursor path without invoking `cursor-agent` or Codex.
 
 When implementation or iteration agents need Xcode or SwiftPM, the runner should allow project-controlled Codex sandbox settings. Keep `workspace-write` as the default sandbox, but allow the phase script or human to set:
 

@@ -1,0 +1,18 @@
+STATUS: succeeded
+SUMMARY: Split the worldgen-files combined spec into three numbered work-order specs and replaced the original with a resolved index.
+DETAILS:
+Wrote numbered specs:
+- packages/lib/worldgen-files/docs/specs/01-vanilla-cache-list-read-explain-inspect.md
+  Depends On: none
+- packages/lib/worldgen-files/docs/specs/02-write-biome-pack.md
+  Depends On: 01-vanilla-cache-list-read-explain-inspect.md
+- packages/lib/worldgen-files/docs/specs/03-isolation-demo-concurrency-write-recovery.md
+  Depends On: 01-vanilla-cache-list-read-explain-inspect.md, 02-write-biome-pack.md
+
+Replaced packages/lib/worldgen-files/docs/specs/20261219180913-initial-worldgen-files.md with a resolved split index listing those filenames.
+
+Vanilla cache extract was not given its own spec: this package reads a local gitignored extract and does not download or redistribute Minecraft jars or vanilla dumps. Cache status, generation source, list, read, explain, inspectPack, and fixtures are in 01. The hill-idea writer is in 02. Isolation Demo, demo-agent, concurrency, and write-recovery proofs are in 03.
+
+This package consumes no other package, so there are no cross-product spec dependencies.
+
+Left undone: no product code, no Phase 06 build, no edits outside packages/lib/worldgen-files/docs/specs/ except this result file. Numbered specs remain Spec Status: unresolved until implementation.

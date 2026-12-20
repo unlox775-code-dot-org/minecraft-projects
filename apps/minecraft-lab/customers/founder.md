@@ -88,8 +88,10 @@ spec. It also uses the concrete integration Minecraft Lab requested from
 screens can call those packages without inventing a second pack, store, or
 session implementation.
 
-This spec stays `Spec Status: unresolved` until Phase 06 builds and validates
-the app.
+Spec `01-start-session-server-agent-cli.md` built the server-session screens,
+Runtime Setup, history pointers, and the agent CLI. Spec
+`02-client-spectator-reopen-handoff.md` built the client window, Spectator,
+Reopen, and Fast Preview Lab handoff.
 
 ### Accepted founder needs
 
@@ -140,7 +142,8 @@ Minecraft Lab accepts these as the first useful version:
 12. **Agent path.** The helper can check runtime, list and load an Experiment,
     inspect a pack folder, start a server session, read world path and logs,
     record session history, and stop, with no browser. Planning command:
-    `make -C apps/minecraft-lab session EXPERIMENT=<id> SEED=<n> MODE=server`.
+    `make -C apps/minecraft-lab session EXPERIMENT=<id> SEED=<n> MODE=server`
+    or `MODE=client`. Spectator flight stays the founder’s human check.
 13. **Reuse without biome tools.** Later Minecraft projects can open Minecraft
     Lab, point at a pack folder, and start a session without Fast Preview Lab.
 

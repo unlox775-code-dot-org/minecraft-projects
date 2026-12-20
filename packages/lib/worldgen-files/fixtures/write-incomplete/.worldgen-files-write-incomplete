@@ -1,0 +1,4 @@
+{
+  "landed": ["pack.mcmeta", "data/workshop/worldgen/biome/steep_hills.json"],
+  "missing": ["data/workshop/worldgen/density_function/steep_hills.json", "data/workshop/worldgen/noise_settings/steep_hills.json"]
+}

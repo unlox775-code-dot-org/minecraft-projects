@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>chunk-sampler Isolation Demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>chunk-sampler Isolation Demo</h1>
+        <p class="sub">Factory floor for generating and inspecting Block Volumes. No Minecraft client window.</p>
+      </div>
+      <div class="top-right">
+        <button id="runtime-badge" class="badge" type="button">Runtime: checking…</button>
+        <nav class="tabs">
+          <button id="tab-generate" class="tab active" type="button">Generate</button>
+          <button id="tab-sweep" class="tab" type="button">Seed Sweep</button>
+          <button id="tab-runtime" class="tab" type="button">Runtime</button>
+          <button id="tab-details" class="tab" type="button">Details</button>
+        </nav>
+      </div>
+    </header>
+
+    <div id="banner" class="banner sample">SAMPLE DATA · FIXTURE</div>
+    <div id="sandbox-banner" class="banner sandbox hidden">SANDBOX WRITE</div>
+
+    <section class="focus-wrap">
+      <div class="focus-bar">
+        <label>Minecraft version <input id="minecraft-version" /></label>
+        <label>Cache path <input id="cache-path" /></label>
+        <label>Pack folder <input id="pack-folder" /></label>
+        <label>Seed <input id="seed" /></label>
+        <label>Region <input id="region" /></label>
+        <label>Generation depth <input id="generation-depth" /></label>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <p id="pack-label" class="pack-label">FIXTURE</p>
+    </section>
+
+    <section id="page-generate" class="page">
+      <p class="question">Given this pack, seed, and region, which blocks did generateBlockVolume return?</p>
+      <div class="actions">
+        <button id="generate" type="button">Generate</button>
+        <button id="cancel-generate" type="button">Cancel</button>
+        <label class="inline">Load volume file <input id="load-path" /></label>
+        <button id="load-volume" type="button">Load volume file</button>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h2>Block Map</h2>
+          <p id="map-empty" class="empty">Empty grid until a generate finishes.</p>
+          <canvas id="block-map" width="512" height="512"></canvas>
+          <p id="hover-readout" class="sentence">Hover a cell to read block id, coordinates, and surface height.</p>
+        </div>
+        <div class="panel">
+          <h2>Volume Panel</h2>
+          <p id="volume-status" class="human-status">Generate to fill this panel.</p>
+          <div id="volume-panel" class="empty">No volume yet.</div>
+          <p id="volume-sentence" class="sentence"></p>
+        </div>
+      </div>
+      <section class="panel event-panel">
+        <h2>Event feed</h2>
+        <p id="event-gap" class="gap hidden"></p>
+        <ol id="event-feed"></ol>
+      </section>
+    </section>
+
+    <section id="page-sweep" class="page hidden">
+      <p class="question">For this pack, seed list, and region, which seeds finished, which failed, and is any seed missing?</p>
+      <div class="actions">
+        <label class="inline grow">Seed list <input id="seed-list" /></label>
+        <button id="sweep" type="button">Sweep</button>
+        <button id="cancel-sweep" type="button">Cancel</button>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h2>Seed Sweep list</h2>
+          <ol id="sweep-list"></ol>
+        </div>
+        <div class="panel">
+          <h2>Selected seed</h2>
+          <canvas id="sweep-map" width="512" height="512"></canvas>
+          <div id="sweep-panel" class="empty">Select a finished seed row.</div>
+        </div>
+      </div>
+      <section class="panel event-panel">
+        <h2>Event feed</h2>
+        <p id="event-gap-sweep" class="gap hidden"></p>
+        <ol id="event-feed-sweep"></ol>
+      </section>
+    </section>
+
+    <section id="page-runtime" class="page hidden">
+      <p class="question">Can this machine generate right now, and if not, is the JDK, the game files, or the EULA missing?</p>
+      <div class="panel">
+        <h2>Runtime</h2>
+        <dl id="runtime-fields"></dl>
+        <div class="actions">
+          <button id="check-runtime" type="button">Check runtime</button>
+          <button id="download-game-files" type="button">Download game files</button>
+        </div>
+        <p id="eula-instructions" class="sentence"></p>
+        <pre id="runtime-json">No runtime check yet.</pre>
+      </div>
+    </section>
+
+    <section id="page-details" class="page hidden">
+      <p class="question">What did the package do internally for this request?</p>
+      <div class="panel">
+        <h2>Details</h2>
+        <label>Sandbox output folder <input id="sandbox-folder" placeholder="Choose a path to enable SANDBOX WRITE" /></label>
+        <div class="actions">
+          <button id="choose-sandbox" type="button">Use sandbox path</button>
+          <button id="export-volume" type="button" disabled>Export volume</button>
+          <button id="export-png" type="button" disabled>Export PNG</button>
+        </div>
+        <p id="sandbox-path" class="sentence">Export stays off until a sandbox path is chosen.</p>
+        <label>Request id <select id="request-select"></select></label>
+        <pre id="details-json">No request selected.</pre>
+        <h3>Telemetry</h3>
+        <ol id="telemetry-log"></ol>
+      </div>
+      <div class="panel">
+        <h3>SIMULATION</h3>
+        <p>Each control runs once, stays labeled SIMULATION, and leaves the real cache, packs, and EULA intact.</p>
+        <div id="sim-buttons" class="sim-grid"></div>
+        <pre id="sim-result">No simulation run yet.</pre>
+      </div>
+    </section>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

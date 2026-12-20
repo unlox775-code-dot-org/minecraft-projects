@@ -1,0 +1,14 @@
+succeeded
+packages/datastore/experiment-store/01-store-library-save-get-list.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/phase-06-first-implementation-20261219212709-experiment-store-01-store-library-save-get-list.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-experiment-store-01-store-library-save-get-list.result
+summary: Implemented the experiment-store save/get/list library with immutable pack snapshots and passed spec 01 acceptance tests.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Built the Node library in packages/datastore/experiment-store with saveExperiment, updateNotes, saveSessionPointer, getExperiment, listExperiments, getPackSnapshotFile, listWriteHistory, and openTempStore(). Saves inventory packs through worldgen-files inspectPack, copy listed files into an immutable snapshot, keep decimal-string seeds, assign sequence numbers from 1, honor idempotency keys, and hold write-incomplete packs until they complete. Fixture packs live under fixtures/. README interface section matches the spec 01 operations.
+
+Ran make -C packages/datastore/experiment-store test: 17 passed, 0 failed. Spec 01 is resolved.
+
+Left undone: volume and seed-sweep records (spec 02), crash-recovery/watch/compaction proofs (spec 03), and Isolation Demo (spec 04).

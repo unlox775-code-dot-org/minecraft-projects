@@ -1,0 +1,8 @@
+failed
+apps/minecraft-lab
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/resplit-specs-minecraft-lab.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/resplit-specs-minecraft-lab.result
+summary: cursor-agent exited with code 1. See log.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent

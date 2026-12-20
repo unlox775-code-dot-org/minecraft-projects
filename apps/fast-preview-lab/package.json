@@ -1,0 +1,15 @@
+{
+  "name": "@minecraft-projects/fast-preview-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Founder workbench: Vanilla Biomes, New Idea, Preview, Seed Sweep, Experiments reopen, Minecraft Lab handoff, agent path, and Setup / diagnostics.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "run": "node src/server.js",
+    "test": "node --test --test-concurrency=1 test/*.js",
+    "agent": "node src/agent.js"
+  }
+}

@@ -491,3 +491,19 @@ These do not block the first save-path contract:
 - A later spec may ask this store to fill missing seeds. That remains a new consumer request.
 
 Until Phase 06 implements this surface, this store’s stated fallback still holds: an unreadable or invalid volume file is a permanent `saveBlockVolume` failure that names the experiment id, seed, and path, and the seed stays unfinished.
+
+### Phase 06 implementation pin
+
+Spec `01-runtime-cache-and-volume-format.md` now publishes the save-path surface this store imports:
+
+- Package entry: `packages/lib/chunk-sampler/index.js`
+- `readVolumeFile(volumePath)`, `readVolumeBytes(bytes, optionalSourcePath?)`, `summarizeBlockVolume(volume)`
+- Targeted Minecraft version `26.4.1`; JDK 25
+- `.chunkvol` `formatVersion` 1; `contentHash` is `sha256:` of the exact file bytes
+- `packContentHash` is `sha256:` plus the worldgen-files pack hash
+- Fixture volume: `packages/lib/chunk-sampler/fixtures/volumes/fixture-default.chunkvol`, seed `"42"`, `contentHash` `sha256:a37423884f2153fd88973d8d42829a0cd8c8a4ec89c2a7b48644f68338c6deba`
+- 64-bit seed fixture: `fixtures/volumes/fixture-64bit-seed.chunkvol`, seed `"9007199254740993"`
+- Truncated file, scratch-world helper, and example failure object are published under `fixtures/`
+- Spec `02-` now generates volumes; this store is still not required to call generate, sweep, or `generationEvents`
+- Spec `03-` now publishes sweep sequence numbers, hold/`releaseVolume`, and `generationEvents` as notifications. This store still saves from caller-supplied volume files and named seed failures, not from the event log.
+- Spec `05-` repeats the store read path under soak: fixture read with no JDK, truncated `invalid-volume`, scratch-world `not-a-volume-file`, concurrent reads, and copied-fixture hash stability, while generate, sweep, and cache cleanup are running.

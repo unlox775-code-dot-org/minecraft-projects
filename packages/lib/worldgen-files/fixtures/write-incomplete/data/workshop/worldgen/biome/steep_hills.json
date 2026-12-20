@@ -1,0 +1,31 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.2,
+  "downfall": 0.3,
+  "effects": {
+    "water_color": "#3f76e4",
+    "grass_color": "#8ab689",
+    "foliage_color": "#6a9a4a"
+  },
+  "attributes": {
+    "minecraft:visual/sky_color": "#7da2ff"
+  },
+  "carvers": [
+    "minecraft:cave"
+  ],
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "workshop:steep_hills_trees"
+    ],
+    []
+  ]
+}

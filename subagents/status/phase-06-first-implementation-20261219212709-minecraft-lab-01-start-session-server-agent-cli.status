@@ -1,0 +1,22 @@
+succeeded
+apps/minecraft-lab/01-start-session-server-agent-cli.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/phase-06-first-implementation-20261219212709-minecraft-lab-01-start-session-server-agent-cli.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-minecraft-lab-01-start-session-server-agent-cli.result
+summary: Built Minecraft Lab spec 01: Start Session, server sessions, Runtime Setup, history pointers, and the agent CLI.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Implemented apps/minecraft-lab as a local desktop web app plus agent CLI. The app imports worldgen-files, minecraft-session, and experiment-store and does not copy their logic.
+
+Built:
+- Start Session with latest Experiment selection, empty-store pack-folder prompt, pack inspection, decimal-string seeds, and server start
+- Runtime Setup for JDK, game files, EULA confirmation, recheck without download, and labeled cache download
+- Session Status with live state, ports, world path, logs, Stop, crash log path, and reattach after UI restart
+- Durable session-history pointer outbox for Experiment sessions; pack-folder-only starts write no Experiment
+- Agent CLI using the same operations, including make session EXPERIMENT= SEED= MODE=server
+
+Left for spec 02: client window, Spectator, Reopen, and Fast Preview Lab handoff. Those controls stay off and name the later spec.
+
+Tests: make -C apps/minecraft-lab test
+16 passed, including real server start with seed 9223372036854775807, queue-during-stop, pointer retry until kept, crash log path, CLI inspect/start/history/stop, and Session Status reattach.

@@ -268,3 +268,7 @@ Those commands print readiness, request ids, volume summaries, seed sequence num
 - Queue wait `busy` needs a documented caller time limit in Phase 06. Default wait is 30 seconds when the demo names none.
 
 The click-through tour and acceptance criteria in section 2 are the Phase 06 demo validation for this customer.
+
+### Phase 06 implementation pin
+
+Spec `01-` publishes Runtime readiness, the shared cache, fixture pack `fixtures/packs/sample-hills/`, and fixture volume `fixtures/volumes/fixture-default.chunkvol`. Spec `02-` publishes `generateBlockVolume` through Minecraft’s generator with no client window. Spec `03-` publishes `sweepSeeds`, the shared queue, hold/`releaseVolume`, cancel, snapshots, and `generationEvents`. Targeted release is Minecraft `26.4.1` with JDK 25. Spec `04-` publishes the Isolation Demo page at `make -C packages/lib/chunk-sampler demo` and the no-browser `demo-agent` commands. Spec `05-` proves the customer-first soak and records that this package does not start a Minecraft client or enter spectator. After that soak, `demo-agent generate` still writes a `.chunkvol` and prints a summary.

@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Built Experiments reopen, notes, store watch, and the browser-free agent path for Fast Preview Lab.
+DETAILS:
+Implemented spec 05 only, inside apps/fast-preview-lab. Experiments lists real saved ideas from experiment-store with idea text, save time, and seed-status summary. Opening a row shows the Biome Idea, pack snapshot files, notes, Seed Table, and session-history pointers already on the record. Reopen loads the store snapshot path into New Idea, Preview, and Seed Sweep; Preview draws the stored volume without regenerating; Generate still regenerates when clicked. getPackSnapshotFile returns copied snapshot contents. updateNotes replaces notes only. watchExperiments keeps sequence numbers, shows gaps, and recovers with listExperiments plus getExperiment after a missed event. A labeled sample store stays separate from the founder list. make -C apps/fast-preview-lab agent runs the same operations with no browser and prints named failures.
+
+Tests: node --test --test-concurrency=1 test/experiments.js passed 15/15. make -C apps/fast-preview-lab test passed 58/58 against the real worldgen-files, chunk-sampler, and experiment-store packages. Live headless Chrome verified the Experiments screen: list, open, notes update, reopen, filter, and sample-store banner.
+
+A written writeBiomePack hill pack still fails Minecraft load with pack-failed-to-load even though inspectPack reports loadable. That neighboring-package generate failure is named by the agent loop. Successful generate, PNG export, and seed sweep used a loadable pack. Minecraft Lab handoff remains spec 06.

@@ -1,0 +1,14 @@
+succeeded
+packages/lib/worldgen-files/01-vanilla-cache-list-read-explain-inspect.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/-20261219212709-worldgen-files-01-vanilla-cache-list-read-explain-inspect.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/-20261219212709-worldgen-files-01-vanilla-cache-list-read-explain-inspect.result
+summary: Implemented worldgen-files spec 01 read surface and passed acceptance tests against the real vanilla cache.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Built the packages/lib/worldgen-files library entry and read APIs: listVanillaBiomes, readVanillaBiome, explainBiomePack, readPackFile, inspectPack, getVanillaCacheStatus, and getVanillaGenerationSource. Added fixtures complete-hill-pack, unloadable-missing-feature, write-incomplete, and version-mismatch. Vanilla cache lives at ~/.cache/minecraft-projects/vanilla-cache/26.4.1 and is not committed.
+
+Ran make -C packages/lib/worldgen-files test: 18 passed, 0 failed, 0 skipped. Real-cache checks listed minecraft:plains and minecraft:windswept_hills, carded windswept hills, and inspected vanilla:26.4.1. Spec 01 is resolved.
+
+Left undone: writeBiomePack (spec 02) and Isolation Demo / demo-agent (spec 03).

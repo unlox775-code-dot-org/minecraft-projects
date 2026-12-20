@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Implemented minecraft-session spec 01 runtime, EULA, and dedicated-server start/stop/logs; make test passed 20/20.
+DETAILS:
+Built packages/lib/minecraft-session as an importable library for spec 01 only. Public functions: prepareRuntime, acceptRuntimeEula, startMinecraftSession (server), stopMinecraftSession, getMinecraftSession, getSessionLogs, sessionEvents, getSessionDiagnostics, cancelQueuedSession. Shared cache layout matches chunk-sampler at ~/.cache/minecraft-projects/game-files. Targeted Minecraft 26.4.1 / JDK 25. Worlds land under <cachePath>/worlds/; session records under <cachePath>/sessions/. Client launch, pack preflight/copy, spectator, Isolation Demo, supervisor reattach, and soak were left for later numbered specs.
+
+Validation: make -C packages/lib/minecraft-session test — 20 tests, 20 passed, 0 skipped. Real dedicated-server starts used the local 26.4.1 server.jar, reached world-ready with a game port, saved on stop, reopened the same world, queued overlapping starts, survived a crash with pack/seed/log kept, and ran with DISPLAY unset. No Minecraft jars were committed.
+
+Spec Status set to resolved with a Resolution section. README frozen names were unchanged, so the README was not edited.

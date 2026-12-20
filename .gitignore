@@ -28,3 +28,10 @@ replay_pid*
 # subagents/logs/
 # subagents/status/
 # subagents/results/
+
+# Local Cursor API key for harness launches. Never commit this symlink or its target.
+docs/ai-product-slice-harness/secrets.env
+
+# Local experiment store, vanilla extracts, and machine caches stay off git.
+.local/
+node_modules/

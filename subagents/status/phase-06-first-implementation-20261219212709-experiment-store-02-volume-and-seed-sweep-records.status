@@ -1,0 +1,14 @@
+succeeded
+packages/datastore/experiment-store/02-volume-and-seed-sweep-records.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/phase-06-first-implementation-20261219212709-experiment-store-02-volume-and-seed-sweep-records.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-experiment-store-02-volume-and-seed-sweep-records.result
+summary: Implemented experiment-store volume and seed-sweep records and passed spec 02 acceptance tests.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Built saveBlockVolume, declareSeeds, saveSeedFailure, and getBlockVolume in packages/datastore/experiment-store. Volume saves read and summarize caller-supplied .chunkvol files or bytes through chunk-sampler, then copy verified bytes into the store. Declared seeds stay finished, failed, or missing. Seeds are decimal strings. Silent volume overwrite returns seed-volume-conflict; replacing a failed seed returns seed-failure-conflict. getExperiment seed tables and listExperiments seed-status summaries are filled. README interface section names the four operations.
+
+Ran make -C packages/datastore/experiment-store test: 33 passed, 0 failed. Spec 02 is resolved.
+
+Left undone: crash-recovery/watch/compaction proofs (spec 03) and Isolation Demo (spec 04).

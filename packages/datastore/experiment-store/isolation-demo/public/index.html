@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>experiment-store Isolation Demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>experiment-store Isolation Demo</h1>
+        <p class="sub">Store inspector for saved experiments, seed tables, write history, and live events.</p>
+      </div>
+      <nav class="tabs">
+        <button id="tab-experiments" class="tab active" type="button">Experiments</button>
+        <button id="tab-history" class="tab" type="button">Write History</button>
+        <button id="tab-events" class="tab" type="button">Event Feed</button>
+        <button id="tab-diagnostics" class="tab" type="button">Diagnostics</button>
+      </nav>
+    </header>
+
+    <div id="banner" class="banner real">REAL STORE — READ ONLY</div>
+    <p id="store-path-line" class="store-path-line"></p>
+
+    <section id="experiments" class="page">
+      <div class="focus-bar">
+        <label>Store path <input id="store-path" /></label>
+        <label>Filter <input id="filter" placeholder="idea text" /></label>
+        <label>Experiment id <input id="experiment-id" /></label>
+        <button id="refresh" type="button">Refresh</button>
+        <button id="open-id" type="button">Open id</button>
+        <button id="mode-real" type="button">Real store — read-only</button>
+        <button id="mode-sandbox" type="button">Sandbox write</button>
+        <button id="reset" type="button">Reset</button>
+        <button id="reset-sandbox" type="button">Reset sandbox</button>
+      </div>
+
+      <p id="status-line" class="status-line">Ready.</p>
+      <p id="write-state" class="write-state"></p>
+
+      <div class="inspector-grid">
+        <aside class="panel">
+          <h2>Experiment List</h2>
+          <p id="list-empty" class="empty">No experiments saved in this store.</p>
+          <ul id="experiment-list"></ul>
+        </aside>
+
+        <main class="panel">
+          <h2>Experiment Record</h2>
+          <div id="record" class="empty">Pick an experiment row or type an experiment id.</div>
+          <p id="record-sentence" class="sentence"></p>
+          <h3>Pack snapshot files</h3>
+          <div id="pack-files" class="files-strip"></div>
+          <pre id="pack-file-contents" class="hidden"></pre>
+          <h3>Seed Table</h3>
+          <table id="seed-table">
+            <thead>
+              <tr><th>Seed</th><th>Status</th><th>Detail</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <pre id="volume-record" class="hidden"></pre>
+          <h3>Session history pointers</h3>
+          <ol id="session-pointers"></ol>
+        </main>
+      </div>
+
+      <section id="write-forms" class="panel write-forms hidden">
+        <h2>Sandbox writes</h2>
+        <p>These forms write only to the marked sandbox store. Save stays busy until the write is durable.</p>
+        <div class="form-grid">
+          <label>Idea <input id="idea" /></label>
+          <label>Pack snapshot folder <input id="pack-snapshot" /></label>
+          <label>Notes <textarea id="notes" rows="2"></textarea></label>
+          <label>Idempotency key <input id="idempotency-key" /></label>
+          <label>Seed list <input id="seed-list" placeholder="1,2,3,4,5,6,7,8" /></label>
+          <label>Seed <input id="seed" /></label>
+          <label>Volume file <input id="volume-file" /></label>
+          <label>Failure reason <input id="failure-reason" /></label>
+          <label>World path <input id="world-path" /></label>
+          <label>Client or server
+            <select id="session-mode">
+              <option value="server">server</option>
+              <option value="client">client</option>
+            </select>
+          </label>
+          <label>Session outcome
+            <select id="session-outcome">
+              <option value="stopped">stopped</option>
+              <option value="world-ready">world-ready</option>
+              <option value="spectator">spectator</option>
+              <option value="stopped-without-save">stopped-without-save</option>
+              <option value="crashed">crashed</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions">
+          <button id="save-experiment" type="button">Save</button>
+          <button id="save-volume" type="button">Save volume</button>
+          <button id="declare-seeds" type="button">Declare seeds</button>
+          <button id="fail-seed" type="button">Mark seed failed</button>
+          <button id="update-notes" type="button">Update notes</button>
+          <button id="save-pointer" type="button">Save session pointer</button>
+          <button id="retry-same-key" type="button">Retry same key</button>
+          <button id="load-fixture" type="button">Load fixture starter</button>
+        </div>
+      </section>
+    </section>
+
+    <section id="history" class="page hidden">
+      <div class="focus-bar">
+        <label>Experiment id filter <input id="history-experiment-id" /></label>
+        <button id="refresh-history" type="button">Refresh</button>
+      </div>
+      <div class="panel">
+        <h2>Write History</h2>
+        <p>Durable save order for this store. A missing sequence number stays visible as a gap.</p>
+        <ol id="history-list"></ol>
+      </div>
+    </section>
+
+    <section id="events" class="page hidden">
+      <div class="focus-bar">
+        <label>Last-seen sequence <input id="last-seen-sequence" /></label>
+        <button id="reconnect-watch" type="button">Reconnect with last-seen sequence</button>
+        <button id="refresh-events" type="button">Refresh</button>
+      </div>
+      <div class="panel">
+        <h2>Event Feed</h2>
+        <p>Live <code>watchExperiments</code> events from the current store path.</p>
+        <p id="event-gap" class="gap hidden"></p>
+        <ol id="event-feed"></ol>
+      </div>
+    </section>
+
+    <section id="diagnostics" class="page hidden">
+      <div class="panel">
+        <h2>Diagnostics</h2>
+        <p>Secondary view of queue, retry, compaction, and telemetry. Customer records stay on Experiments.</p>
+        <div class="actions">
+          <button id="refresh-diagnostics" type="button">Refresh</button>
+          <button id="clear-telemetry" type="button">Clear telemetry view</button>
+        </div>
+        <pre id="diagnostics-view">None</pre>
+        <h3>Telemetry log</h3>
+        <ol id="telemetry-log"></ol>
+      </div>
+      <div class="panel">
+        <h3>SIMULATION</h3>
+        <p>Each control turns on for one run, then off. Simulations stay labeled and do not mutate the production store.</p>
+        <div id="sim-buttons" class="sim-grid"></div>
+        <pre id="sim-result">No simulation run yet.</pre>
+      </div>
+    </section>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

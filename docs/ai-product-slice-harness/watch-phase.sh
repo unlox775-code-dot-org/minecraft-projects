@@ -17,6 +17,68 @@ if [[ "$REQUESTED_PHASE" == "-h" || "$REQUESTED_PHASE" == "--help" ]]; then
   exit 0
 fi
 
+phase_has_status_files() {
+  local phase_name="$1"
+  local run_id="$2"
+  shopt -s nullglob
+  local status_files=()
+  if [[ -n "$run_id" ]]; then
+    status_files=("$ROOT_DIR/subagents/status/${phase_name}-${run_id}-"*.status)
+  else
+    status_files=("$ROOT_DIR/subagents/status/${phase_name}-"*.status)
+  fi
+  [[ "${#status_files[@]}" -gt 0 ]]
+}
+
+discover_active_phase() {
+  local status_file phase_name run_name current
+  local newest_mtime=0
+  local candidate_phase=""
+  local candidate_run=""
+  shopt -s nullglob
+
+  for status_file in "$ROOT_DIR/subagents/status/"*.status; do
+    current="$(sed -n '1p' "$status_file" 2>/dev/null || true)"
+    case "$current" in
+      queued|running|launched) ;;
+      *) continue ;;
+    esac
+
+    run_name="$(basename "$status_file" .status)"
+    phase_name=""
+    case "$run_name" in
+      resplit-specs-*) phase_name="resplit-specs" ;;
+      phase-07-iterate-*) phase_name="phase-07-iterate" ;;
+      phase-06-first-implementation-*) phase_name="phase-06-first-implementation" ;;
+      phase-05-producer-responses-*) phase_name="phase-05-producer-responses" ;;
+      phase-04-customer-requests-*) phase_name="phase-04-customer-requests" ;;
+      phase-03-product-specs-*) phase_name="phase-03-product-specs" ;;
+      phase-ra-*) phase_name="${run_name%%-[0-9]*}" ;;
+      cursor-ad-hoc-*) phase_name="cursor-ad-hoc" ;;
+    esac
+    [[ -z "$phase_name" ]] && continue
+
+    local mtime
+    mtime="$(stat -f '%m' "$status_file" 2>/dev/null || stat -c '%Y' "$status_file" 2>/dev/null || echo 0)"
+    if [[ "$mtime" -ge "$newest_mtime" ]]; then
+      newest_mtime="$mtime"
+      candidate_phase="$phase_name"
+      if [[ -f "$ROOT_DIR/subagents/status/${phase_name}.latest-run" ]]; then
+        candidate_run="$(sed -n '1p' "$ROOT_DIR/subagents/status/${phase_name}.latest-run")"
+      else
+        candidate_run=""
+      fi
+    fi
+  done
+
+  if [[ -n "$candidate_phase" ]]; then
+    PHASE="$candidate_phase"
+    RUN_ID="$candidate_run"
+    return 0
+  fi
+  return 1
+}
+
 select_phase() {
   if [[ "$REQUESTED_PHASE" != "auto" ]]; then
     PHASE="$REQUESTED_PHASE"
@@ -32,6 +94,12 @@ select_phase() {
     PHASE="$(sed -n '1p' "$ROOT_DIR/subagents/status/current-phase")"
     RUN_ID="$(sed -n '2p' "$ROOT_DIR/subagents/status/current-phase")"
   fi
+
+  if [[ -n "$PHASE" ]] && phase_has_status_files "$PHASE" "$RUN_ID"; then
+    return
+  fi
+
+  discover_active_phase || true
 }
 
 terminal_cols() {

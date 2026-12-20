@@ -17,7 +17,7 @@ else
 REARCH_ENV = REARCH_ID="$(REARCH_ID)"
 endif
 
-.PHONY: help harness-help phase-2-5 phase-3-5 phase-3 phase-4 phase-5 phase-6 phase-7 phase-7-serial phase-7-dry-run phase-7-notes phase-ra-3 phase-ra-4 phase-ra-5 phase-ra-6 phase-ra-complete phase-ra-abandon watch status cursor-status cursor-wait
+.PHONY: help harness-help phase-2-5 phase-3-5 phase-3 phase-4 phase-5 phase-6 phase-6-plan go phase-7 phase-7-serial phase-7-dry-run phase-7-notes phase-ra-3 phase-ra-4 phase-ra-5 phase-ra-6 phase-ra-complete phase-ra-abandon watch status cursor-status cursor-wait resplit-specs
 
 help harness-help:
 	@echo "AI Product Slice Harness targets:"
@@ -27,6 +27,8 @@ help harness-help:
 	@echo "  make phase-4                         Run Phase 04 customer-request agents"
 	@echo "  make phase-5                         Run Phase 05 producer-response agents"
 	@echo "  PHASE_CONFIRMED=1 make phase-6       Run gated Phase 06 first implementation"
+	@echo "  PHASE_CONFIRMED=1 make go            Same as phase-6: resume outstanding numbered specs"
+	@echo "  make phase-6-plan                    Print Phase 06 waves and done-marker resume filter; launch nothing"
 	@echo "  make phase-7                         Run Phase 07 iteration"
 	@echo "  make phase-7-serial                  Run Phase 07 one product at a time"
 	@echo "  make phase-7-dry-run                 Preview unresolved Phase 07 specs"
@@ -39,11 +41,12 @@ help harness-help:
 	@echo "  make watch PHASE=phase-06-first-implementation"
 	@echo "                                       Keep watching one named phase"
 	@echo "  make status                          Show latest run status for PHASE=$(PHASE)"
-	@echo "  make cursor-status                    Refresh Cursor Cloud Agent status files"
-	@echo "  make cursor-wait                      Poll Cursor jobs until they finish"
+	@echo "  make cursor-status                    Show local cursor-agent harness status files"
+	@echo "  make cursor-wait                      Wait until local cursor-agent jobs finish"
+	@echo "  make resplit-specs                    Split the six annotated specs with local cursor-agent"
 	@echo ""
 	@echo "Variables: PHASE, RUN_ID, REARCH_ID, LINES, INTERVAL, ARGS, PHASE_ONLY, HARNESS_COMMIT_DIRTY,"
-	@echo "           HARNESS_AGENT_PROVIDER=codex|cursor, HARNESS_CURSOR_WAIT, HARNESS_CURSOR_DRY_RUN"
+	@echo "           HARNESS_AGENT_PROVIDER=codex|cursor, CURSOR_AGENT_BIN, HARNESS_CURSOR_DRY_RUN"
 
 phase-2-5:
 	bash docs/ai-product-slice-harness/run-planning-phases.sh phase-2-5 "$(ARGS)"
@@ -62,6 +65,12 @@ phase-5:
 
 phase-6:
 	$(RUN_ENV) bash subagents/phase-06-first-implementation.sh $(ARGS)
+
+go:
+	$(RUN_ENV) bash subagents/phase-06-first-implementation.sh $(ARGS)
+
+phase-6-plan:
+	bash subagents/phase-06-first-implementation.sh --plan
 
 phase-7:
 	$(RUN_ENV) bash subagents/phase-07-iterate.sh $(ARGS)
@@ -105,6 +114,9 @@ cursor-status:
 
 cursor-wait:
 	bash docs/ai-product-slice-harness/cursor-agent-status.sh --wait
+
+resplit-specs:
+	bash docs/ai-product-slice-harness/resplit-specs.sh $(ARGS)
 
 status:
 	@if [ "$(PHASE)" = "auto" ] && [ -f "subagents/status/current-phase" ]; then \

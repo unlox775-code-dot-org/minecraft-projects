@@ -1,0 +1,51 @@
+:root {
+  --bg: #f4f1ea;
+  --ink: #1d1a16;
+  --panel: #fffdf8;
+  --line: #d7cfc2;
+  --real: #1f6b3a;
+  --sample: #8a5a00;
+  --muted: #5c564c;
+  --fail: #7a1f1f;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Iowan Old Style", "Palatino Linotype", serif; }
+body { min-width: 1280px; }
+h1, h2 { margin: 0 0 8px; }
+button, input, select { font: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: #fff; padding: 6px 10px; }
+button:hover { background: #f7f2e8; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+input, select { width: 100%; border: 1px solid var(--line); padding: 6px 8px; background: #fff; }
+
+.top { display: flex; justify-content: space-between; gap: 16px; padding: 16px 20px 8px; }
+.top-right { display: flex; flex-direction: column; align-items: end; gap: 8px; }
+.sub { margin: 0; color: var(--muted); }
+.tabs { display: flex; gap: 8px; }
+.tab.active { background: #1d1a16; color: #fff; }
+.badge { font-weight: 700; }
+.badge.ready { background: #d9f2e1; }
+.badge.gap { background: #f8e8c8; }
+
+.banner { margin: 0 20px 8px; padding: 10px 14px; font-weight: 700; letter-spacing: 0.04em; }
+.banner.sample { background: #e6c35c; }
+.banner.real { background: var(--real); color: #fff; }
+.banner.runtime { background: #d9e8f2; }
+.banner.world { background: #d9f2e1; }
+.banner.save { background: #f2d9d9; }
+.banner.sim { background: #f8e8c8; }
+.hidden { display: none !important; }
+
+.focus-wrap, .page { padding: 0 20px 16px; }
+.focus-bar, .actions, .sim-grid { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.focus-bar label { display: flex; flex-direction: column; gap: 4px; min-width: 140px; flex: 1 1 160px; }
+.question, .sentence { color: var(--muted); }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 12px; margin-bottom: 12px; }
+.empty { color: var(--muted); }
+.card { display: grid; grid-template-columns: 180px 1fr; gap: 4px 12px; }
+.card dt { color: var(--muted); }
+.gap { color: var(--fail); font-weight: 700; }
+pre { white-space: pre-wrap; background: #f7f2e8; padding: 8px; max-height: 280px; overflow: auto; }
+#event-feed { max-height: 320px; overflow: auto; }

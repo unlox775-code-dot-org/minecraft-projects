@@ -1,0 +1,18 @@
+{
+  "name": "@minecraft-projects/worldgen-files",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "List, read, write, explain, and inspect Minecraft biome packs and the local vanilla worldgen cache.",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node scripts/ensure-vanilla-cache.js && node --test --test-concurrency=1 test/*.js",
+    "ensure-cache": "node scripts/ensure-vanilla-cache.js"
+  }
+}

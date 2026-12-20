@@ -1,0 +1,12 @@
+succeeded
+apps/fast-preview-lab/06-minecraft-lab-handoff.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/phase-06-first-implementation-20261219212709-fast-preview-lab-06-minecraft-lab-handoff.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-fast-preview-lab-06-minecraft-lab-handoff.result
+summary: Built Open in Minecraft Lab handoff for Fast Preview Lab: confirm a saved Experiment id, then hand that id and optional seed to Minecraft Lab.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Implemented spec 06 only, inside apps/fast-preview-lab. Open in Minecraft Lab now appears on Preview, Seed Sweep, and Experiments. handOffToMinecraftLab requires a saved Experiment id, refuses an unsaved working pack with the named result "no saved Experiment yet", calls getExperiment to confirm durability, then opens or instructs Minecraft Lab with experimentId=<id> and optional decimal-string seed. Pack files stay in experiment-store. A missing id is named. This app does not call startMinecraftSession and does not copy pack files into Minecraft Lab. If Minecraft Lab cannot be started, the failure is named and the pack and seed stay on screen. handoff-requested is emitted with the Experiment id. Overlapping handoff requests are queued. The agent path make -C apps/fast-preview-lab agent ARGS="handoff --id <experimentId> --seed 42" prints the handed id or the named failure with no browser.
+
+Tests: make -C apps/fast-preview-lab test passed 66/66, including 8 handoff checks against the real experiment-store and a real Minecraft Lab process. Live validation saved an Experiment, handed seed 42, and confirmed Minecraft Lab loaded the same pack snapshot and seed. Headless Chrome clicked Open in Minecraft Lab on Preview, Seed Sweep, and Experiments and showed the handed Experiment id. A missing id was named without inventing a pack.

@@ -1,0 +1,5 @@
+# Local game-file cache copies, sandbox writes, and downloaded jars stay off git.
+.local/
+sandbox/
+*.jar
+*.jar.partial

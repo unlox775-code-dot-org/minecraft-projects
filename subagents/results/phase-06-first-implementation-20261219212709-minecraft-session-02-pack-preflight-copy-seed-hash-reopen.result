@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Implemented minecraft-session spec 02 pack preflight, copy, and seed/hash reopen checks; make test passed 32/32.
+DETAILS:
+Extended packages/lib/minecraft-session startMinecraftSession so every accepted start preflights through worldgen-files inspectPack, copies inspectPack.files into the world datapacks directory, and records packContentHash, generationSource, worldDatapackName, and sourcePackFolderMissing. Vanilla start uses getVanillaGenerationSource and token vanilla:<version>. Reopen compares world seed and copied pack hash, refuses silent datapack replacement, and can reopen with sourcePackFolderMissing when the world copy is still complete. Added fixtures/vanilla-fixture-pack as SAMPLE DATA; omitting packFolder still fails with pack-folder-required. Client window, spectator, Isolation Demo, and soak were left for later numbered specs.
+
+Validation: make -C packages/lib/minecraft-session test — 32 tests, 32 passed, 0 skipped. Proofs used real inspectPack, real pack folders, and a real Minecraft 26.4.1 dedicated server, including custom-pack copy/enable, pack-incomplete/version-mismatch/requires-loader, seed and pack-hash reopen refusals, missing-source reopen, in-flight write wait, source-edit isolation, 64-bit seed reopen, and queued start during stop.
+
+Spec Status set to resolved with a Resolution section.

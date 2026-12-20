@@ -1,0 +1,10 @@
+STATUS: succeeded
+SUMMARY: Built the worldgen-files Isolation Demo and demo-agent, and proved overlapping writes, inspect-during-write, and write recovery on the real package paths.
+DETAILS:
+Implemented spec 03 in packages/lib/worldgen-files. Added isolation-demo/server.js, Workbench and Diagnostics pages, labeled SIMULATION controls, Reset, Clear sandbox, and demo-agent. Launch commands: make -C packages/lib/worldgen-files demo (prints http://127.0.0.1:8766/ unless that port is taken) and make -C packages/lib/worldgen-files demo-agent. The demo calls public package functions only.
+
+Also added sandbox cleanup that yields to customer work and never deletes a caller-chosen destination; writes now take the per-folder queue before creating the destination and inspect the completed folder before releasing that queue; an interrupted write reports write-incomplete and the next writeBiomePack recovers.
+
+Validation: make -C packages/lib/worldgen-files test — 42 passed, 0 failed, 0 skipped. Headless Chrome ran the Workbench click-through, Reset, 1024 px layout, and missing-cache SAMPLE opt-in against the real vanilla cache at ~/.cache/minecraft-projects/vanilla-cache/26.4.1. Spec 03 is resolved.
+
+Left undone: none for this spec.

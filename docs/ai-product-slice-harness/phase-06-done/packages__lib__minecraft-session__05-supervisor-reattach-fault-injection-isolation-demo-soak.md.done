@@ -1,0 +1,5 @@
+STATUS: succeeded
+SPEC: packages/lib/minecraft-session/05-supervisor-reattach-fault-injection-isolation-demo-soak.md
+TIMESTAMP: 2026-12-20T10:13:49Z
+LABEL: minecraft-session-05-supervisor-reattach-fault-injection-isolation-demo-soak
+RUN_ID: 20261219212709

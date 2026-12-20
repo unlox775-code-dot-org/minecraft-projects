@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "SAMPLE DATA sample-hills fixture pack",
+    "min_format": [129, 0],
+    "max_format": [129, 0]
+  }
+}

@@ -1,0 +1,32 @@
+succeeded
+apps/fast-preview-lab
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/resplit-specs-20261219210111-fast-preview-lab.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/resplit-specs-20261219210111-fast-preview-lab.result
+summary: Split the Fast Preview Lab combined spec into six numbered work orders and replaced the original with a resolved index.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Wrote numbered specs under apps/fast-preview-lab/docs/specs/:
+- 01-app-shell-vanilla-biomes-setup.md
+  Depends On: none
+  Cross-Product Depends On: packages/lib/worldgen-files 01-vanilla-cache-list-read-explain-inspect.md; packages/lib/chunk-sampler 01-runtime-cache-and-volume-format.md; packages/datastore/experiment-store 01-store-library-save-get-list.md
+- 02-new-idea-write-explain-save.md
+  Depends On: 01-app-shell-vanilla-biomes-setup.md
+  Cross-Product Depends On: packages/lib/worldgen-files 01-vanilla-cache-list-read-explain-inspect.md; packages/lib/worldgen-files 02-write-biome-pack.md; packages/datastore/experiment-store 01-store-library-save-get-list.md
+- 03-preview-generate-3d-png.md
+  Depends On: 01-app-shell-vanilla-biomes-setup.md, 02-new-idea-write-explain-save.md
+  Cross-Product Depends On: packages/lib/worldgen-files 01-vanilla-cache-list-read-explain-inspect.md; packages/lib/chunk-sampler 01-runtime-cache-and-volume-format.md; packages/lib/chunk-sampler 02-generate-block-volume.md; packages/lib/chunk-sampler 03-sweep-queue-hold-cancel-events.md; packages/datastore/experiment-store 02-volume-and-seed-sweep-records.md
+- 04-seed-sweep.md
+  Depends On: 01-app-shell-vanilla-biomes-setup.md, 02-new-idea-write-explain-save.md, 03-preview-generate-3d-png.md
+  Cross-Product Depends On: packages/lib/worldgen-files 01-vanilla-cache-list-read-explain-inspect.md; packages/lib/chunk-sampler 03-sweep-queue-hold-cancel-events.md; packages/datastore/experiment-store 02-volume-and-seed-sweep-records.md
+- 05-experiments-reopen-agent-path.md
+  Depends On: 01-app-shell-vanilla-biomes-setup.md, 02-new-idea-write-explain-save.md, 03-preview-generate-3d-png.md, 04-seed-sweep.md
+  Cross-Product Depends On: packages/lib/worldgen-files 01-vanilla-cache-list-read-explain-inspect.md; packages/lib/chunk-sampler 01-runtime-cache-and-volume-format.md; packages/datastore/experiment-store 01-store-library-save-get-list.md; packages/datastore/experiment-store 02-volume-and-seed-sweep-records.md; packages/datastore/experiment-store 03-crash-recovery-queue-watch-compaction.md
+- 06-minecraft-lab-handoff.md
+  Depends On: 03-preview-generate-3d-png.md, 04-seed-sweep.md, 05-experiments-reopen-agent-path.md
+  Cross-Product Depends On: packages/datastore/experiment-store 01-store-library-save-get-list.md; apps/minecraft-lab 02-client-spectator-reopen-handoff.md
+
+Replaced apps/fast-preview-lab/docs/specs/20261219180913-initial-fast-preview-lab.md with a resolved index listing those six filenames.
+
+Left undone: no product code, no Phase 06 build, no edits outside apps/fast-preview-lab/docs/specs/ and this result file. Cross-package concurrency/soak proofs remain for a later cross-package spec, as the combined spec already deferred them.

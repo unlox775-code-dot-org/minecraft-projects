@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>minecraft-session Isolation Demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>minecraft-session Isolation Demo</h1>
+        <p class="sub">Factory floor: given this pack folder and seed, did Minecraft start, and where is the world?</p>
+      </div>
+      <div class="top-right">
+        <button id="runtime-badge" class="badge" type="button">Runtime: checking…</button>
+        <nav class="tabs">
+          <button id="tab-status" class="tab active" type="button">Status</button>
+          <button id="tab-runtime" class="tab" type="button">Runtime details</button>
+          <button id="tab-logs" class="tab" type="button">Logs</button>
+          <button id="tab-events" class="tab" type="button">Events and telemetry</button>
+        </nav>
+      </div>
+    </header>
+
+    <div id="banner" class="banner sample">SAMPLE DATA</div>
+    <div id="banner-runtime" class="banner runtime">REAL RUNTIME</div>
+    <div id="banner-world" class="banner world hidden">GENERATED WORLD</div>
+    <div id="banner-save" class="banner save hidden">REAL WORLD SAVE</div>
+    <div id="banner-sim" class="banner sim hidden">SIMULATION</div>
+
+    <section class="focus-wrap">
+      <div class="focus-bar">
+        <label>Minecraft version <input id="minecraft-version" /></label>
+        <label>Cache path <input id="cache-path" /></label>
+        <label>Pack folder <input id="pack-folder" /></label>
+        <label>Seed <input id="seed" /></label>
+        <label>Client or server
+          <select id="mode">
+            <option value="client">client</option>
+            <option value="server">server</option>
+          </select>
+        </label>
+        <label>World save <input id="world-save" placeholder="new world folder named from pack and seed" /></label>
+        <label>Session id <input id="session-id" /></label>
+      </div>
+    </section>
+
+    <section id="page-status" class="page">
+      <p class="question">Given this pack folder and seed, did Minecraft start, and where is the world?</p>
+      <div class="actions">
+        <button id="recheck" type="button">Recheck runtime</button>
+        <button id="download" type="button">Download missing files</button>
+        <button id="accept-eula" type="button">Accept EULA</button>
+        <button id="start" type="button">Start</button>
+        <button id="spectator" type="button" disabled>Spectator</button>
+        <button id="stop" type="button">Stop</button>
+        <button id="inspect" type="button">Inspect</button>
+        <button id="open-logs" type="button">Open logs</button>
+        <button id="capture" type="button">Capture view</button>
+        <button id="cancel-queued" type="button">Cancel queued</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <p id="spectator-help" class="sentence">Spectator stays disabled until a client world is ready.</p>
+      <div class="split">
+        <div class="panel">
+          <h2>Session Card</h2>
+          <p id="session-empty" class="empty">No session.</p>
+          <dl id="session-card" class="card hidden"></dl>
+          <p id="session-explain" class="sentence"></p>
+        </div>
+        <div class="panel">
+          <h2>Latest log lines</h2>
+          <pre id="latest-logs">No session log yet.</pre>
+        </div>
+      </div>
+      <section class="panel">
+        <h2>Failure simulations</h2>
+        <p class="sentence">Each control is labeled SIMULATION and calls the public functions or test-only fault hooks.</p>
+        <div class="sim-grid">
+          <button data-sim="runtime-not-ready" type="button">SIMULATION Runtime not ready</button>
+          <button data-sim="missing-pack" type="button">SIMULATION Missing pack folder</button>
+          <button data-sim="pack-rejected" type="button">SIMULATION Pack rejected / incomplete</button>
+          <button data-sim="seed-mismatch" type="button">SIMULATION World save seed mismatch</button>
+          <button data-sim="spectator-too-early" type="button">SIMULATION Spectator too early or server</button>
+          <button data-sim="start-while-stopping" type="button">SIMULATION Start while stopping</button>
+          <button data-sim="crash" type="button">SIMULATION Crash</button>
+          <button data-sim="stop-without-save" type="button">SIMULATION Stop without save</button>
+          <button data-sim="event-gap" type="button">SIMULATION Event gap</button>
+          <button data-sim="download-interrupt" type="button">SIMULATION Download interrupt</button>
+        </div>
+      </section>
+    </section>
+
+    <section id="page-runtime" class="page hidden">
+      <p class="question">Can a session start on this machine, and what is missing?</p>
+      <div class="actions">
+        <button id="recheck-runtime" type="button">Recheck runtime</button>
+        <button id="download-runtime" type="button">Download missing files</button>
+        <button id="accept-eula-runtime" type="button">Accept EULA</button>
+      </div>
+      <pre id="runtime-details">Recheck to inspect JDK, game files, and EULA.</pre>
+    </section>
+
+    <section id="page-logs" class="page hidden">
+      <p class="question">What did the session print, and where is the full log?</p>
+      <p id="log-path" class="sentence"></p>
+      <pre id="log-lines">Open logs to read the latest lines, newest last.</pre>
+    </section>
+
+    <section id="page-events" class="page hidden">
+      <p class="question">Which events did customers receive, and what did the package do internally?</p>
+      <label>Filter by session id <input id="event-filter" /></label>
+      <p id="event-gap" class="gap hidden"></p>
+      <div class="split">
+        <div class="panel">
+          <h2>Event feed</h2>
+          <ol id="event-feed"></ol>
+        </div>
+        <div class="panel">
+          <h2>Telemetry</h2>
+          <pre id="telemetry">Inspect to load getSessionDiagnostics.</pre>
+        </div>
+      </div>
+    </section>
+    <script src="/app.js"></script>
+  </body>
+</html>

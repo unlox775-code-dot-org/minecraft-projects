@@ -1,0 +1,15 @@
+{
+  "name": "@minecraft-projects/minecraft-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Founder workplace: Start Session, client or server sessions, Spectator, Reopen, Runtime Setup, history, handoff, and the agent CLI.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "run": "node src/server.js",
+    "test": "node --test --test-concurrency=1 --test-timeout=1500000 test/acceptance.js test/session.js test/client.js",
+    "agent": "node src/agent.js"
+  }
+}

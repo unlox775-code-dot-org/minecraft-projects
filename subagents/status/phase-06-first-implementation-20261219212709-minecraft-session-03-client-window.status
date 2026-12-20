@@ -1,0 +1,16 @@
+succeeded
+packages/lib/minecraft-session/03-client-window.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/phase-06-first-implementation-20261219212709-minecraft-session-03-client-window.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-minecraft-session-03-client-window.result
+summary: Implemented minecraft-session spec 03 client window; real Minecraft Java client proofs passed.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Implemented `mode: "client"` in `packages/lib/minecraft-session`. `startMinecraftSession` launches the real Minecraft 26.4.1 Java client from the shared cache, reuses the spec 01 queue/stop/logs/events and spec 02 pack preflight, and keeps one live session across client and server.
+
+A new client world is generated with the dedicated server when `level.dat` is missing, then opened with `--quickPlaySingleplayer`. Custom datapack worlds stop on Minecraft's experimental `BackupConfirmScreen`; a package client agent chooses Skip and Join so unattended starts can reach world-ready. Spectator is not entered automatically.
+
+Validation: `make -C packages/lib/minecraft-session test` — 44 tests, 44 passed, 0 skipped. Spec 03 acceptance covered fixture, vanilla, and custom pack client starts with a real game window; stop/save/reopen; seed and pack-hash mismatch; EULA refusal; queued client/server starts; crash snapshot; logs; max seed; cache cleanup during start; and server mode with no window.
+
+Left undone: spec 04 spectator/capture and spec 05 Isolation Demo, supervisor reattach, and soak.

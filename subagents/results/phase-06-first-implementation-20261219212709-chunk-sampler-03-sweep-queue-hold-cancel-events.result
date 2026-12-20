@@ -1,0 +1,10 @@
+STATUS: succeeded
+SUMMARY: Implemented chunk-sampler spec 03 sweep, shared queue, hold/cancel, and sequenced generation events; acceptance tests passed.
+DETAILS:
+Built packages/lib/chunk-sampler spec 03 only. sweepSeeds accepts a seed list and returns one request per seed with sweep sequence numbers 1..N. Generate and Sweep share one 32-slot queue; a full queue waits until waitTimeoutMs (default 30s) then returns transient busy without dropping accepted work. Default worker bound is 2 concurrent Minecraft generators, configurable, never more than CPU count. Finished volumes stay held until the caller receives them and calls releaseVolume; release before delivery returns volume-not-delivered. cancelGeneration/cancelSweep stop remaining work, keep finished seeds, and label cancelled seeds cancelled. getGenerationRequest, getGenerationSnapshot, and getSweepStatus recover request and sweep state. generationEvents emits sweep-progress, volume-ready, and volume-failed with process-global sequence numbers starting at 1; reconnect replays the in-process log and gaps name the missing range.
+
+README and chunk-sampler customer pins were updated. Isolation Demo and soak were not started.
+
+Ran make -C packages/lib/chunk-sampler test: 36 passed, 0 failed, 0 skipped. Spec 03 is resolved.
+
+Left undone: Isolation Demo / demo-agent (spec 04) and soak (spec 05).

@@ -1,0 +1,26 @@
+You are the Phase 06 implementation agent for one numbered spec.
+
+Product: packages/lib/worldgen-files
+Spec: packages/lib/worldgen-files/docs/specs/01-vanilla-cache-list-read-explain-inspect.md
+
+Read:
+- packages/lib/worldgen-files/docs/specs/01-vanilla-cache-list-read-explain-inspect.md
+- packages/lib/worldgen-files/README.md
+- packages/lib/worldgen-files/customers/*.md
+- docs/AI-PRODUCT-SLICE-HARNESS.md
+- AGENTS.md
+
+Your job:
+1. Implement only packages/lib/worldgen-files/docs/specs/01-vanilla-cache-list-read-explain-inspect.md. Do not start later numbered specs in this product.
+2. Work inside packages/lib/worldgen-files unless that spec explicitly requires a scoped integration edit.
+3. Do not edit unrelated packages or apps.
+4. Prove the spec acceptance criteria with the tests and checks the spec names.
+5. Leave the spec unresolved if the work is blocked or incomplete. If the acceptance criteria pass, set Spec Status: resolved and add a Resolution section.
+6. Before finishing, write this result file:
+   /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-worldgen-files-01-vanilla-cache-list-read-explain-inspect.result
+
+Result file format:
+STATUS: succeeded|blocked|failed
+SUMMARY: <one-line summary>
+DETAILS:
+<what you built, tests you ran, and anything left undone>

@@ -1,0 +1,21 @@
+STATUS: succeeded
+SUMMARY: Proved the chunk-sampler customer-first soak and resolved spec 05.
+DETAILS:
+Implemented packages/lib/chunk-sampler/docs/specs/05-soak-and-owned-checks.md inside packages/lib/chunk-sampler.
+
+Built:
+- test/soak-acceptance.js: real-library soak of overlapping generate/sweep, background cleanup, hold, cancel, crash and cache-busy retry, event gaps, 64-bit seeds, store reads, Minecraft generator proof, and demo-agent after soak
+- Makefile soak target
+- cache-busy retry hook for the soak fault injection
+- cleanup now skips in-flight scratch worlds, including a generate in another process on the same cache
+
+The soak found and closed two cleanup races: background deletion of an active scratch world, and a lost wakeup in yieldToCustomerOps. This package still does not start a Minecraft client or enter spectator.
+
+Validation:
+- make -C packages/lib/chunk-sampler soak — 2 tests, 2 passed
+- Soak report: 36 accepted requests, 24 delivered volumes, 6 named failures, event gap 2
+- make -C packages/lib/chunk-sampler test — 45 tests, 45 passed, 0 skipped
+- After the soak, demo-agent generate wrote a .chunkvol and printed a summary
+- Generator telemetry recorded server.jar with nogui; this package opened no client window
+
+Left undone: none for this spec. Client start and spectator remain with minecraft-session and minecraft-lab.

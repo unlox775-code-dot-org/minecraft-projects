@@ -1,0 +1,17 @@
+{
+  "name": "@minecraft-projects/experiment-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable experiment records, immutable pack snapshots, seed tables, Block Volume records, notes, session history pointers, and the write log.",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.js"
+  }
+}

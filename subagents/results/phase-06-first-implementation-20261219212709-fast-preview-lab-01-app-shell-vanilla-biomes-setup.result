@@ -1,0 +1,10 @@
+STATUS: succeeded
+SUMMARY: Built Fast Preview Lab spec 01: Vanilla Biomes first screen and Setup, validated against the real vanilla cache and producer packages.
+DETAILS:
+Scaffolded apps/fast-preview-lab as a local desktop web app. `make -C apps/fast-preview-lab run` serves Vanilla Biomes first, with Setup / diagnostics as a secondary screen. The app imports worldgen-files, chunk-sampler, and experiment-store and does not copy their logic. Later screens are named in navigation and stay unfinished. There is no Isolation Demo.
+
+Vanilla Biomes lists real cache names, including minecraft:plains and minecraft:windswept_hills, opens the whole-place card, filters names and labels in this app, and reads a file chip’s role and excerpt. A missing vanilla cache is named with the expected path and points at Setup; no fixture list is shown as success. Setup reports JDK, game files, and EULA through getRuntimeStatus without downloading, shows cache path, store path, and listWriteHistory gaps, and names an unreadable store. Minecraft jars, vanilla dumps, and local caches stay out of git.
+
+Ran `make -C apps/fast-preview-lab test`: 13 passed, 0 failed. Live launch listed 68 real biomes from the local 26.4.1 cache and reported Setup eula-needed without hiding it. Spec 01 is resolved.
+
+Left undone: New Idea, Preview, Seed Sweep, Experiments, the agent path, and Minecraft Lab handoff, which belong to later numbered specs. Browser pixel verification was not available in this session; launch, HTML, CSS, and live API checks were used instead.

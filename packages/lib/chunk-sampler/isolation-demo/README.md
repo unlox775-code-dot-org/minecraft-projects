@@ -2,7 +2,15 @@
 
 This is the package-local runnable target for `packages/lib/chunk-sampler`. It is not another product or Phase 03 agent.
 
-Phase 05 accepted this demo as the standing factory-floor customer. Phase 06 builds the runnable page from `docs/specs/20261219180913-initial-chunk-sampler.md`.
+The numbered specs for this package are:
+
+- `docs/specs/01-runtime-cache-and-volume-format.md`
+- `docs/specs/02-generate-block-volume.md`
+- `docs/specs/03-sweep-queue-hold-cancel-events.md`
+- `docs/specs/04-isolation-demo-and-demo-agent.md`
+- `docs/specs/05-soak-and-owned-checks.md`
+
+This demo is built by spec `04-isolation-demo-and-demo-agent.md`. Spec `05-soak-and-owned-checks.md` proves the soak; after that soak, `demo-agent generate` still writes a `.chunkvol` file.
 
 ## What it proves
 
@@ -21,6 +29,8 @@ Given a pack folder, seed, and region, `generateBlockVolume` returns a Block Vol
 make -C packages/lib/chunk-sampler demo
 ```
 
+`demo` prints the URL. First implementation uses `http://127.0.0.1:8765/` unless that port is taken.
+
 Agent path, same operations, no browser:
 
 ```sh
@@ -28,6 +38,8 @@ make -C packages/lib/chunk-sampler demo-agent ARGS="prepare --version <ver> --ca
 make -C packages/lib/chunk-sampler demo-agent ARGS="generate --pack <folder> --seed 42 --region default --out <volume-file>"
 make -C packages/lib/chunk-sampler demo-agent ARGS="sweep --pack <folder> --seeds 42,43,44 --region default --out <folder>"
 ```
+
+`--region default` expands to origin `X=-16, Y=-32, Z=-16`, size `32×64×32`. Seeds are decimal strings.
 
 ## Screens
 

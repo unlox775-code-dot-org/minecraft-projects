@@ -1,0 +1,12 @@
+STATUS: succeeded
+SUMMARY: Split the Minecraft Lab combined spec into two numbered work-order specs and replaced the original with a resolved index.
+DETAILS:
+- apps/minecraft-lab/docs/specs/01-start-session-server-agent-cli.md
+  Depends On: none
+  Cross-Product Depends On: packages/lib/worldgen-files 01-vanilla-cache-list-read-explain-inspect.md; packages/datastore/experiment-store 01-store-library-save-get-list.md, 02-volume-and-seed-sweep-records.md, 03-crash-recovery-queue-watch-compaction.md; packages/lib/minecraft-session 01-shared-cache-prepare-runtime-eula-server-start-stop-logs.md, 02-pack-preflight-copy-seed-hash-reopen.md, 05-supervisor-reattach-fault-injection-isolation-demo-soak.md
+- apps/minecraft-lab/docs/specs/02-client-spectator-reopen-handoff.md
+  Depends On: 01-start-session-server-agent-cli.md
+  Cross-Product Depends On: packages/lib/minecraft-session 02-pack-preflight-copy-seed-hash-reopen.md, 03-client-window.md, 04-spectator-and-capture-session-view.md, 05-supervisor-reattach-fault-injection-isolation-demo-soak.md; packages/datastore/experiment-store 01-store-library-save-get-list.md; packages/lib/worldgen-files 01-vanilla-cache-list-read-explain-inspect.md
+  Related later consumer, not a build prerequisite: apps/fast-preview-lab 06-minecraft-lab-handoff.md
+- Replaced apps/minecraft-lab/docs/specs/20261219180913-initial-minecraft-lab.md with a resolved index of the numbered specs.
+- Left undone: product implementation, README edits, customer-document edits, and Phase 06. Those stay with later implementation runs.

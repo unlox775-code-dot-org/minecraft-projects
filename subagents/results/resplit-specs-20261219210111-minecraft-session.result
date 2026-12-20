@@ -1,0 +1,17 @@
+STATUS: succeeded
+SUMMARY: Split the minecraft-session combined spec into five numbered work-order specs and replaced the original with a resolved index.
+DETAILS:
+- 01-shared-cache-prepare-runtime-eula-server-start-stop-logs.md
+  Depends On: none
+  Cross-product Depends On: packages/lib/chunk-sampler `01-runtime-cache-and-volume-format.md`
+- 02-pack-preflight-copy-seed-hash-reopen.md
+  Depends On: 01-shared-cache-prepare-runtime-eula-server-start-stop-logs.md
+  Cross-product Depends On: packages/lib/worldgen-files `01-vanilla-cache-list-read-explain-inspect.md`
+- 03-client-window.md
+  Depends On: 01-shared-cache-prepare-runtime-eula-server-start-stop-logs.md, 02-pack-preflight-copy-seed-hash-reopen.md
+- 04-spectator-and-capture-session-view.md
+  Depends On: 03-client-window.md
+- 05-supervisor-reattach-fault-injection-isolation-demo-soak.md
+  Depends On: 01-shared-cache-prepare-runtime-eula-server-start-stop-logs.md, 02-pack-preflight-copy-seed-hash-reopen.md, 03-client-window.md, 04-spectator-and-capture-session-view.md
+- Replaced packages/lib/minecraft-session/docs/specs/20261219180913-initial-minecraft-session.md with a resolved index listing the numbered filenames.
+- Left undone: product implementation, Phase 06, README/customer-doc edits, and any other product's specs.

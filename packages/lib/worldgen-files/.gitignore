@@ -1,0 +1,5 @@
+# Local vanilla extracts, sandbox packs, and game files stay off git.
+.local/
+sandbox/
+vanilla-cache/
+*.jar

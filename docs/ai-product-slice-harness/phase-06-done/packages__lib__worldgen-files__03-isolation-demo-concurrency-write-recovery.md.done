@@ -1,0 +1,5 @@
+STATUS: succeeded
+SPEC: packages/lib/worldgen-files/03-isolation-demo-concurrency-write-recovery.md
+TIMESTAMP: 2026-12-20T05:45:49Z
+LABEL: worldgen-files-03-isolation-demo-concurrency-write-recovery
+RUN_ID: 20261219212709

@@ -361,7 +361,7 @@ Search stays a client-side filter over names and labels. `listVanillaBiomes` ret
 - `packContentHash` is returned on a completed write, explain, and inspect.
 - `writeBiomePack` returns `namespace`, `packContentHash`, and `waitedBecause` when the write was queued behind an earlier write to the same folder.
 - Missing cache is `vanilla-cache-missing` with version and expected path. This package never silently returns a fixture biome list as success.
-- First-version write path stays a deterministic guesser with guess notes. `proposeBiomePack` remains an app-owned loop.
+- First-version write path stays a deterministic guesser with guess notes. `proposeBiomePack` remains an app-owned loop. Spec `02-write-biome-pack.md` now exports `writeBiomePack` from the package entry.
 
 First-version guess order stays: resolve base biome, copy and rewrite contributing files, apply steeper / closer / grass-on-top phrases, write a loadable datapack for 26.4.1, run inspect/explain, and fail the write if a referenced id is missing. Uninterpreted wording stays visible.
 

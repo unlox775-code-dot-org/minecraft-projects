@@ -20,9 +20,10 @@ that may include unrelated local work, it refuses a dirty tree unless
 HARNESS_COMMIT_DIRTY=1 is explicitly set. It then commits Phase 02 and continues
 through Phases 03, 04, and 05.
 
-When HARNESS_AGENT_PROVIDER=cursor the sequence still commits Phase 02 if
-requested, then launches only the next planning phase and stops. Cursor agents
-edit a remote branch/PR, so later rounds must wait for merge + git pull.
+When HARNESS_AGENT_PROVIDER=cursor the sequence uses the local cursor-agent
+binary. Those jobs edit this worktree and wait for completion, the same way
+Codex jobs do, so the combined planning sequence can commit each round and
+continue.
 EOF
 }
 
@@ -72,29 +73,10 @@ commit_round() {
   git commit -m "$message"
 }
 
-stop_after_cursor_round() {
-  local phase_number="$1"
-  local next_target="$2"
-
-  echo
-  echo "Stopping the combined planning sequence after Phase $phase_number."
-  echo "HARNESS_AGENT_PROVIDER=cursor launches remote Cloud Agents."
-  echo "They edit a branch/PR, not this local worktree, so Phase $((phase_number + 1))"
-  echo "must not start until those PRs are merged and you have pulled."
-  echo
-  echo "Monitor:"
-  echo "  make watch"
-  echo "  make cursor-status"
-  echo "After merge + git pull:"
-  echo "  make $next_target"
-  exit 0
-}
-
 run_round() {
   local phase_number="$1"
   local script="$2"
   local message="$3"
-  local next_target="${4:-}"
 
   if [[ ! -x "$script" ]]; then
     echo "Missing generated phase script: $script" >&2
@@ -105,10 +87,6 @@ run_round() {
   echo
   echo "Starting Phase $phase_number"
   bash "$script" "$PHASE_CONTEXT"
-  if [[ "$HARNESS_AGENT_PROVIDER" == "cursor" ]]; then
-    echo "Skipping a local Phase $phase_number commit; Cursor output lands on a remote PR."
-    stop_after_cursor_round "$phase_number" "$next_target"
-  fi
   commit_round "$message"
 }
 
@@ -132,14 +110,11 @@ elif [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 run_round "03" "subagents/phase-03-product-specs.sh" \
-  "Harness Phase 03: complete product specs" \
-  "phase-4"
+  "Harness Phase 03: complete product specs"
 run_round "04" "subagents/phase-04-customer-requests.sh" \
-  "Harness Phase 04: record customer requests" \
-  "phase-5"
+  "Harness Phase 04: record customer requests"
 run_round "05" "subagents/phase-05-producer-responses.sh" \
-  "Harness Phase 05: finalize producer responses" \
-  "phase-6"
+  "Harness Phase 05: finalize producer responses"
 
 echo
 echo "Planning rounds complete. Review the four checkpoints, then start Phase 06 with:"

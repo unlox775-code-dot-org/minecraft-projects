@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Built Fast Preview Lab Preview generate, 3D view, PNG export, volume save, and propose land check; spec 03 resolved.
+DETAILS:
+Implemented apps/fast-preview-lab/docs/specs/03-preview-generate-3d-png.md only. Preview is reachable from the app shell. generateAndPreview inspects the pack, queues generation through chunk-sampler, draws from getBlockGrid (axisOrder x-then-z-then-y), and keeps the previous volume until the replacement is adopted and the previous request is released. previewBlockVolume, exportPreviewPng, inspect helpers, and single-seed saveBlockVolume are in this app. proposeBiomePack now runs generate-and-preview after write/explain and stays on New Idea if generation fails. Fixture volumes carry a SAMPLE banner. Seeds stay decimal strings.
+
+Tests: make -C apps/fast-preview-lab test passed 35/35, including 9 Preview checks against real worldgen-files, chunk-sampler, and experiment-store. Real generation used a temporary ready cache with linked jars and local EULA acceptance. Queue/hold, unloadable-pack refusal, generation failure naming pack/seed/region, PNG write failure, save-after-keep, same-seed conflict, 64-bit seed 9007199254740993, and bulk-grid drawing were covered.
+
+Live check: Chrome opened Preview, drew a SAMPLE fixture, clicked minecraft:grass_block (id, X/Y/Z, color), exported a PNG, and generated vanilla seed 42 with the SAMPLE banner hidden. Founder cache remained eula-needed; Generate named that setup problem. Specs 04-06 were not started.

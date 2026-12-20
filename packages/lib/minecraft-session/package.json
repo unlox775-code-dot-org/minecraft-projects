@@ -1,0 +1,17 @@
+{
+  "name": "@minecraft-projects/minecraft-session",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare the local Minecraft runtime and start a client or dedicated-server Minecraft Session.",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 --test-timeout=1500000 test/*.js"
+  }
+}

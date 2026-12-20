@@ -1,0 +1,18 @@
+STATUS: succeeded
+SUMMARY: Split the experiment-store combined spec into four numbered work-order specs and replaced the original with a resolved index.
+DETAILS:
+Wrote numbered specs:
+- packages/datastore/experiment-store/docs/specs/01-store-library-save-get-list.md
+  Depends On: packages/lib/worldgen-files inspect/read stage that publishes inspectPack (filename will be the numbered spec from that product)
+- packages/datastore/experiment-store/docs/specs/02-volume-and-seed-sweep-records.md
+  Depends On: 01-store-library-save-get-list.md, packages/lib/chunk-sampler volume-format stage that publishes readVolumeFile / .chunkvol (filename will be the numbered spec from that product)
+- packages/datastore/experiment-store/docs/specs/03-crash-recovery-queue-watch-compaction.md
+  Depends On: 01-store-library-save-get-list.md, 02-volume-and-seed-sweep-records.md
+- packages/datastore/experiment-store/docs/specs/04-isolation-demo-inspector-and-demo-agent.md
+  Depends On: 01-store-library-save-get-list.md, 02-volume-and-seed-sweep-records.md, 03-crash-recovery-queue-watch-compaction.md
+
+Replaced packages/datastore/experiment-store/docs/specs/20261219180913-initial-experiment-store.md with a resolved index listing those filenames.
+
+Left undone:
+- Neighboring products worldgen-files and chunk-sampler had not been split yet, so cross-product Depends On lines name the product and stage; the numbered filenames will come from those products.
+- No product code, README, customer documents, or Phase 06 build were changed or run.

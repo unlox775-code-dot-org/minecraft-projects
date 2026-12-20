@@ -2,7 +2,7 @@
 
 This is the package-local runnable target for `packages/lib/minecraft-session`. It is a customer and factory-floor UI inside the package. It is not another product, UI package, or Phase 03 agent.
 
-Phase 06 builds the runnable demo from the completed spec. Until then this folder is the named launch target.
+Phase 06 builds this runnable demo from the completed spec. The status page calls the package public functions.
 
 ## Launch
 

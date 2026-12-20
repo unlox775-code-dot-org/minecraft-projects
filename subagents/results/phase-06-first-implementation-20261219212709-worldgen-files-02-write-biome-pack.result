@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Implemented worldgen-files writeBiomePack and passed spec 02 acceptance tests against the real vanilla cache.
+DETAILS:
+Built writeBiomePack in packages/lib/worldgen-files: deterministic hill-idea guesser, optional biome name and namespace, guess notes, uninterpreted phrases, 26.4.1 pack.mcmeta format 129.0, copy/rewrite of base biome contributing files, post-write explain/inspect, destination-read-only for the vanilla cache, per-folder write queue, time-bounded IO retry, packContentHash, waitedBecause, write-incomplete recovery, and pack-written / pack-write-failed events.
+
+Ran make -C packages/lib/worldgen-files test: 30 passed, 0 failed, 0 skipped. Hill-idea writes used the real local vanilla cache and landed real pack files. Spec 02 is resolved.
+
+Left undone: Isolation Demo, demo-agent, and live overlapping-write / write-recovery proofs (spec 03).

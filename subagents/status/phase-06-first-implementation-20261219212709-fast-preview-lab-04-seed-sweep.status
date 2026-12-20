@@ -1,0 +1,14 @@
+succeeded
+apps/fast-preview-lab/04-seed-sweep.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/phase-06-first-implementation-20261219212709-fast-preview-lab-04-seed-sweep.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-fast-preview-lab-04-seed-sweep.result
+summary: Built Fast Preview Lab Seed Sweep: eight-seed filmstrip, cancel, declare/save, PNG export; spec 04 resolved.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Implemented apps/fast-preview-lab/docs/specs/04-seed-sweep.md only. Seed Sweep is reachable from the app shell. Default seed list is eight sequential decimal-string seeds starting at the current Preview seed. sweepSeeds preflights the pack, then asks chunk-sampler to generate the whole list and returns sequence numbers 1..N. Every seed row stays visible as queued, running, finished, failed, cancelled, or missing. previewSeedSweep draws thumbnails from Block Volumes, cancelSweep stops remaining queued seeds, declareSeeds / saveBlockVolume / saveSeedFailure persist only after experiment-store keeps each record, and exportPreviewPng writes a seed-sweep grid PNG. After Save on an unsaved pack, the same list is declared and finished or failed seeds are stored. A Generate issued during a sweep is queued. Thumbnail work yields to founder saves and generates. Specs 05 and 06 were not started.
+
+Tests: make -C apps/fast-preview-lab test passed 43/43, including 8 Seed Sweep checks against real worldgen-files, chunk-sampler, and experiment-store. Covered shell reachability, unloadable-pack refusal, eight-seed sequence 1..8, forced seed failure with named pack/seed/region, withheld sequence gap, cancel and unknown cancel id, saved-Experiment declare/save with missing seed remaining missing, unsaved-then-Save persistence, Generate-during-sweep queueing, and save-during-sweep until kept.
+
+Live check: the served app showed the Seed Sweep screen and default seed list 42..49. An unloadable pack named the pack folder and missing id. Unknown cancel id was named. A live two-seed fixture sweep finished both seeds, redrew seed 42 with a SAMPLE banner, and wrote a PNG. Browser pixel verification was not available; HTML, API, and file checks were used instead.

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>worldgen-files Isolation Demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>worldgen-files Isolation Demo</h1>
+        <p class="sub">Factory floor for listing, reading, writing, explaining, and inspecting biome packs.</p>
+      </div>
+      <nav class="tabs">
+        <button id="tab-workbench" class="tab active" type="button">Workbench</button>
+        <button id="tab-diagnostics" class="tab" type="button">Diagnostics</button>
+      </nav>
+    </header>
+
+    <div id="banner" class="banner real">REAL READ-ONLY</div>
+    <div id="setup-gap" class="setup-gap hidden"></div>
+
+    <section id="workbench" class="page">
+      <div class="focus-bar">
+        <label>Minecraft version <input id="minecraft-version" /></label>
+        <label>Pack folder <input id="pack-folder" /></label>
+        <label>Biome name <input id="biome-name" placeholder="empty until you pick or type one" /></label>
+        <label>Write destination <input id="write-destination" /></label>
+        <button id="reload-subject" type="button">Reload</button>
+        <button id="use-as-pack" type="button">Use as pack folder</button>
+        <button id="reset" type="button">Reset</button>
+        <button id="clear-sandbox" type="button">Clear sandbox</button>
+        <button id="opt-in-sample" class="hidden" type="button">Inspect SAMPLE card</button>
+      </div>
+
+      <p id="status-line" class="status-line">Ready.</p>
+      <p id="human-status" class="human-status"></p>
+
+      <div class="workbench-grid">
+        <aside class="panel">
+          <h2>Vanilla Biomes <span id="list-mode-word" class="mode-word">REAL</span></h2>
+          <input id="search" placeholder="Search name or label" />
+          <p id="list-sentence" class="sentence"></p>
+          <ul id="biome-list"></ul>
+        </aside>
+
+        <main class="panel">
+          <h2>Biome Card <span id="card-mode-word" class="mode-word">REAL</span></h2>
+          <div id="biome-card" class="empty">Pick a biome or type an idea. Windswept hills is a suggested first pick.</div>
+          <p id="card-sentence" class="sentence"></p>
+          <div id="files-strip" class="files-strip"></div>
+        </main>
+
+        <aside class="panel">
+          <h2>Idea Bench</h2>
+          <label>Describe the biome <textarea id="biome-idea" rows="4"></textarea></label>
+          <label>Base biome <input id="base-biome" /></label>
+          <label>Namespace <input id="namespace" value="workshop" /></label>
+          <div class="actions">
+            <button id="write-pack" type="button">Write pack</button>
+            <button id="explain-pack" type="button">Explain pack</button>
+            <button id="inspect-pack" type="button">Inspect pack</button>
+            <button id="clear" type="button">Clear</button>
+          </div>
+          <h2>Pack Result <span id="pack-mode-word" class="mode-word">SANDBOX</span></h2>
+          <div id="pack-result" class="empty">Empty until a write, explain, or inspect.</div>
+          <p id="pack-sentence" class="sentence"></p>
+        </aside>
+      </div>
+
+      <section class="panel event-panel">
+        <h2>Event feed</h2>
+        <p id="event-gap" class="gap hidden"></p>
+        <ol id="event-feed"></ol>
+      </section>
+    </section>
+
+    <section id="diagnostics" class="page hidden">
+      <div class="panel">
+        <h2>Diagnostics</h2>
+        <p>What did the package just do, which events could another package rely on, and which timings explain the last result?</p>
+        <div class="diag-meta">
+          <div>Minecraft version: <span id="diag-version"></span></div>
+          <div>Vanilla cache: <span id="diag-cache"></span></div>
+          <div>Active pack folder: <span id="diag-pack"></span></div>
+          <div>Write destination: <span id="diag-write"></span></div>
+        </div>
+        <label>Filter by operation <input id="op-filter" /></label>
+        <div class="actions">
+          <button id="copy-json" type="button">Copy last result JSON</button>
+          <button id="clear-log" type="button">Clear on-screen log</button>
+        </div>
+      </div>
+      <div class="diag-grid">
+        <div class="panel">
+          <h3>Event feed</h3>
+          <ol id="diag-events"></ol>
+        </div>
+        <div class="panel">
+          <h3>Telemetry</h3>
+          <ol id="telemetry-log"></ol>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Last failure</h3>
+        <pre id="last-failure">None</pre>
+        <h3>Last result JSON</h3>
+        <pre id="last-json">None</pre>
+        <h3>Hashes, retries, guess notes</h3>
+        <pre id="diag-extra">None</pre>
+      </div>
+      <div class="panel">
+        <h3>SIMULATION</h3>
+        <p>Each control runs once, stays labeled SIMULATION, and leaves the vanilla cache intact.</p>
+        <div id="sim-buttons" class="sim-grid"></div>
+        <pre id="sim-result">No simulation run yet.</pre>
+      </div>
+    </section>
+
+    <aside id="file-role" class="file-role hidden">
+      <button id="close-file-role" type="button">Close</button>
+      <h2>File Role</h2>
+      <div id="file-role-body"></div>
+    </aside>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

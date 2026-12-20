@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Minecraft Lab</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body data-first-screen="start-session">
+    <div class="app">
+      <nav class="nav" aria-label="Screens">
+        <p class="brand">Minecraft Lab</p>
+        <button type="button" class="nav-item is-active" data-screen="start-session">Start Session</button>
+        <button type="button" class="nav-item" data-screen="session-status">Session Status</button>
+        <button type="button" class="nav-item" data-screen="runtime-setup">Runtime Setup</button>
+      </nav>
+
+      <main class="main">
+        <section id="screen-start-session" class="screen" data-screen-panel="start-session">
+          <header class="screen-head">
+            <div>
+              <h1>Start Session</h1>
+              <p class="question">Which pack and seed should I open in Minecraft, and can this machine start that session?</p>
+            </div>
+            <p class="data-mode" id="start-banners">REAL EXPERIMENTS · REAL PACK · REAL SESSION</p>
+          </header>
+
+          <p id="empty-store" class="banner" hidden></p>
+          <p id="store-failure" class="banner warn" hidden></p>
+          <p id="experiment-miss" class="banner warn" hidden></p>
+          <p id="store-gap" class="banner warn" hidden></p>
+
+          <div class="start-layout">
+            <aside class="experiment-pane">
+              <h2>Saved Experiments</h2>
+              <label>
+                Filter idea text
+                <input id="experiment-filter" type="text" placeholder="steeper hills" />
+              </label>
+              <ul id="experiment-list" class="experiment-list"></ul>
+            </aside>
+
+            <div class="start-main">
+              <form id="start-controls" class="controls" autocomplete="off">
+                <label class="grow">
+                  Pack folder
+                  <input id="pack-folder" name="packFolder" />
+                </label>
+                <label>
+                  Seed
+                  <input id="seed" name="seed" inputmode="numeric" />
+                </label>
+                <label>
+                  Mode
+                  <select id="mode" name="mode">
+                    <option value="server" selected>Server</option>
+                    <option value="client">Client</option>
+                  </select>
+                </label>
+                <label class="grow">
+                  World save
+                  <input id="world-save" name="worldSavePath" placeholder="optional existing world path" />
+                </label>
+                <label>
+                  Minecraft version
+                  <input id="minecraft-version" name="minecraftVersion" />
+                </label>
+                <label class="grow">
+                  Cache path
+                  <input id="cache-path" name="cachePath" />
+                </label>
+                <button type="button" id="use-vanilla">Use vanilla world (no overlay)</button>
+                <button type="button" id="inspect-pack">Inspect pack</button>
+                <button type="submit" id="start-session" disabled>Start</button>
+                <button type="button" id="open-runtime">Open Runtime Setup</button>
+              </form>
+
+              <p id="runtime-badge" class="badge">Runtime: checking…</p>
+              <p id="client-note" class="status" hidden></p>
+              <p id="handoff-note" class="status" hidden></p>
+              <p id="start-blocked" class="status"></p>
+
+              <article id="experiment-card" class="card" hidden>
+                <h2>Selected Experiment</h2>
+                <p id="experiment-idea"></p>
+                <p id="experiment-id" class="mono"></p>
+                <p id="experiment-pack" class="mono"></p>
+                <p id="experiment-seeds"></p>
+                <p id="experiment-notes"></p>
+              </article>
+
+              <article id="pack-readout" class="card">
+                <h2>Pack readout</h2>
+                <p id="pack-status">Inspect a pack folder before Start.</p>
+                <p id="pack-biomes"></p>
+                <p id="pack-hash" class="mono"></p>
+                <p id="pack-missing" class="warn-text"></p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-session-status" class="screen" data-screen-panel="session-status" hidden>
+          <header class="screen-head">
+            <div>
+              <h1>Session Status</h1>
+              <p class="question">Is the world ready, can I fly, and where is the saved world and log?</p>
+            </div>
+            <p class="data-mode">LIVE SESSION</p>
+          </header>
+
+          <p id="session-gap" class="banner warn" hidden></p>
+          <p id="session-state" class="badge">No session yet.</p>
+          <dl class="facts">
+            <div><dt>World path</dt><dd id="world-path" class="mono"></dd></div>
+            <div><dt>Ports</dt><dd id="ports" class="mono"></dd></div>
+            <div><dt>Pack folder</dt><dd id="status-pack" class="mono"></dd></div>
+            <div><dt>Seed</dt><dd id="status-seed" class="mono"></dd></div>
+            <div><dt>Mode</dt><dd id="status-mode"></dd></div>
+            <div><dt>Log path</dt><dd id="log-path" class="mono"></dd></div>
+            <div><dt>History pointer</dt><dd id="history-status"></dd></div>
+            <div><dt>Unsaved</dt><dd id="unsaved"></dd></div>
+            <div><dt>Viewpoint</dt><dd id="viewpoint" class="mono"></dd></div>
+            <div><dt>Last error</dt><dd id="last-error"></dd></div>
+          </dl>
+          <p id="spectator-note" class="status"></p>
+          <p id="reopen-note" class="status"></p>
+          <pre id="log-lines" class="logs"></pre>
+          <div class="controls">
+            <button type="button" id="stop-session">Stop</button>
+            <button type="button" id="open-logs">Open logs</button>
+            <button type="button" id="cancel-queued" hidden>Cancel queued start</button>
+            <button type="button" id="spectator" disabled>Spectator</button>
+            <button type="button" id="reopen" disabled>Reopen</button>
+            <button type="button" id="back-start">Back to Start Session</button>
+          </div>
+        </section>
+
+        <section id="screen-runtime-setup" class="screen" data-screen-panel="runtime-setup" hidden>
+          <header class="screen-head">
+            <div>
+              <h1>Runtime Setup</h1>
+              <p class="question">Can this machine start Minecraft, and if not, what is missing?</p>
+            </div>
+            <p class="data-mode">REAL MACHINE</p>
+          </header>
+
+          <form id="runtime-controls" class="controls" autocomplete="off">
+            <label>
+              Minecraft version
+              <input id="setup-version" />
+            </label>
+            <label class="grow">
+              Cache path
+              <input id="setup-cache" />
+            </label>
+            <button type="submit" id="recheck-runtime">Recheck runtime</button>
+            <button type="button" id="download-files">Download missing game files</button>
+            <button type="button" id="back-start-setup">Back to Start Session</button>
+          </form>
+
+          <p id="setup-badge" class="badge"></p>
+          <dl class="facts">
+            <div><dt>JDK path</dt><dd id="jdk-path" class="mono"></dd></div>
+            <div><dt>JDK matches release</dt><dd id="jdk-match"></dd></div>
+            <div><dt>Game files present</dt><dd id="jars-present"></dd></div>
+            <div><dt>EULA accepted</dt><dd id="eula-accepted"></dd></div>
+          </dl>
+          <p id="cache-note" class="status"></p>
+          <p class="status">Download writes only the local gitignored cache. Recheck does not download.</p>
+
+          <article class="card">
+            <h2>Accept EULA</h2>
+            <p id="eula-text"></p>
+            <p><a id="eula-link" href="https://aka.ms/MinecraftEULA" target="_blank" rel="noreferrer">Minecraft EULA</a></p>
+            <label class="check">
+              <input id="eula-confirm" type="checkbox" />
+              I have read and confirm the Minecraft EULA text.
+            </label>
+            <button type="button" id="accept-eula" disabled>Accept EULA</button>
+          </article>
+
+          <details class="card">
+            <summary>Secondary diagnostics</summary>
+            <pre id="setup-diagnostics" class="logs"></pre>
+          </details>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

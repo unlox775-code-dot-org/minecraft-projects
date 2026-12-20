@@ -1,0 +1,21 @@
+STATUS: succeeded
+SUMMARY: Built Minecraft Lab spec 02: client window, Spectator, Reopen, and Fast Preview Lab handoff.
+DETAILS:
+Implemented apps/minecraft-lab spec 02 on top of the spec 01 server-session app. The app still imports worldgen-files, minecraft-session, and experiment-store and does not copy their logic.
+
+Built:
+- Client start through startMinecraftSession mode client; the Minecraft window opens on that world
+- Spectator button via openSpectator after a world-ready client session; server sessions return no-client-window; spectator is never automatic
+- Reopen re-inspects the same pack folder, then starts the same pack, seed, mode, and world path
+- Missing or unloadable pack folder keeps Reopen off and names the folder
+- Reopen seed mismatch world-seed-mismatch and pack-hash mismatch world-pack-mismatch name both values and do not replace the saved datapack
+- Fast Preview Lab handoff by experimentId and optional decimal-string seed; missing id is named and Start stays off
+- Spectator session history pointer for Experiment client sessions, held and retried until kept
+- Client Start queued while Stop is saving; Session Status reattaches to a live client session and offers Spectator or Stop
+- Agent CLI client start, handoff, spectator, and reopen using the same operations
+- README, founder customer notes, and screens updated for client start, Spectator, Reopen, and handoff
+
+Tests: make -C apps/minecraft-lab test
+23 passed, including spec 01 server-session checks, real client window start with seed 9223372036854775807, spectator, reopen, hash/seed mismatch, handoff miss, client queue-during-stop, spectator history pointer, CLI client start, and client Session Status reattach.
+
+Human spectator flight remains the founder check. Agent checks still read session state, world path, and logs without the window.

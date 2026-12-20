@@ -39,4 +39,6 @@ Store path, filter, experiment id, idea, pack snapshot, notes, seed list, seed, 
 3. **Event Feed** — live `watchExperiments` events. Answers: which events would another package receive, in which order, and is any sequence number missing?
 4. **Diagnostics** — secondary queue, retry, telemetry, and labeled failure simulations.
 
-Phase 06 builds the runnable demo from the completed spec and the producer responses in `customers/`.
+The inspector and `demo-agent` call the public store library. They keep no second private database.
+
+`demo` prints the inspector URL. First URL is `http://127.0.0.1:8766/` unless that port is taken.

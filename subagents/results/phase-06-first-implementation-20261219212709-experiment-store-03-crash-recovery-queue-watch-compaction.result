@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Implemented experiment-store crash recovery, watch/replay, compaction yield, and diagnostics, and passed spec 03 acceptance tests.
+DETAILS:
+Built the spec 03 durability machinery in packages/datastore/experiment-store. Mutating calls persist a held write before the durable commit, serialize on one queue per store path, retry transient failures with backoff, and may return stillHeld: true after the 30-second caller-visible wait while the write stays held. Restart finishes a held experiment or session-pointer save. watchExperiments emits the seven durable events with sequence numbers, first-subscribe last sequence, reconnect replay or a named gap, and decimal-string seeds. listWriteHistory shows sequence gaps. Background compaction and indexing yield to customer saves and reads. Exported getStoreDiagnostics, enableStoreFaults, and crashStoreAfterAccept. README interface section names watchExperiments, getStoreDiagnostics, and the durability invariants.
+
+Ran make -C packages/datastore/experiment-store test: 49 passed, 0 failed. Spec 03 is resolved.
+
+Left undone: Isolation Demo inspector and demo-agent (spec 04).

@@ -1,0 +1,16 @@
+{
+  "class": "permanent",
+  "code": "pack-failed-to-load",
+  "reason": "Fixture pack fixtures/packs/sample-hills failed to load for seed 42 in the documented example region.",
+  "packFolder": "fixtures/packs/sample-hills",
+  "seed": "42",
+  "region": {
+    "originX": 0,
+    "originY": 0,
+    "originZ": 0,
+    "sizeX": 4,
+    "sizeY": 6,
+    "sizeZ": 4
+  },
+  "requestId": "example-failed-request"
+}

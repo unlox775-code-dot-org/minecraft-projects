@@ -1,0 +1,8 @@
+failed
+packages/lib/worldgen-files
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/resplit-specs-worldgen-files.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/resplit-specs-worldgen-files.result
+summary: cursor-agent exited with code 1. See log.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent

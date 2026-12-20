@@ -1,0 +1,14 @@
+succeeded
+packages/lib/chunk-sampler/01-runtime-cache-and-volume-format.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/phase-06-first-implementation-20261219212709-chunk-sampler-01-runtime-cache-and-volume-format.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-chunk-sampler-01-runtime-cache-and-volume-format.result
+summary: Implemented chunk-sampler spec 01 runtime readiness, shared cache, fixtures, and .chunkvol helpers; acceptance tests passed.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Built packages/lib/chunk-sampler spec 01 only: getRuntimeStatus, prepareRuntime, inspect helpers, write/read volume files, writeSurfacePng, fixture pack, fixture volumes, truncated volume, scratch-world helper, and example failure object. Targeted Minecraft 26.4.1 with JDK 25. Shared cache layout matches minecraft-session. packContentHash records the worldgen-files hash prefixed sha256:.
+
+Ran make -C packages/lib/chunk-sampler test: 13 passed, 0 failed. Also ran a real prepareRuntime download of Minecraft 26.4.1 into ~/.cache/minecraft-projects/game-files; jars were not committed. After download the machine reported eula-needed because this package does not write EULA acceptance. Spec 01 is resolved.
+
+Left undone: generateBlockVolume (spec 02), sweep/queue/hold/cancel/events (spec 03), Isolation Demo / demo-agent (spec 04), and soak (spec 05).

@@ -1,0 +1,22 @@
+STATUS: succeeded
+SUMMARY: Built the chunk-sampler Isolation Demo page and demo-agent path, and resolved spec 04.
+DETAILS:
+Implemented packages/lib/chunk-sampler/docs/specs/04-isolation-demo-and-demo-agent.md inside packages/lib/chunk-sampler.
+
+Built:
+- isolation-demo/server.js, defaults.js, demo-agent.js, and public Generate / Seed Sweep / Runtime / Details page
+- Makefile targets demo and demo-agent
+- README and isolation-demo/README.md launch commands
+- test/isolation-demo-acceptance.js covering launch, load/export/reset, simulations, generate/queue/sweep/cancel, and the agent path
+
+The demo calls prepareRuntime, getRuntimeStatus, generateBlockVolume, sweepSeeds, generationEvents, getGenerationRequest, getGenerationSnapshot, cancelGeneration, readBlock, surfaceHeight, summarizeBlockVolume, getBlockGrid, writeVolumeFile, readVolumeFile, writeSurfacePng, and releaseVolume. It does not reimplement generation.
+
+Validation:
+- make -C packages/lib/chunk-sampler demo printed http://127.0.0.1:8765/ and served Generate with SAMPLE DATA
+- On this machine the default cache Runtime answer was eula-needed; Generate stayed blocked until a ready cache path was used
+- demo-agent prepare printed readiness without downloading; generate wrote a .chunkvol and printed a summary; sweep printed sequence numbers
+- make -C packages/lib/chunk-sampler test — 43 tests, 43 passed, 0 skipped
+
+No browser automation tools were available, so the page was verified through Makefile launch, HTTP/API checks, and the acceptance tests.
+
+Left undone: soak remains spec 05. Spec 04 is resolved.

@@ -1,0 +1,27 @@
+succeeded
+packages/datastore/experiment-store/04-isolation-demo-inspector-and-demo-agent.md
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/phase-06-first-implementation-20261219212709-experiment-store-04-isolation-demo-inspector-and-demo-agent.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/phase-06-first-implementation-20261219212709-experiment-store-04-isolation-demo-inspector-and-demo-agent.result
+summary: Built the experiment-store Isolation Demo inspector and demo-agent; acceptance tests and the click-through tour passed.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Implemented packages/datastore/experiment-store/docs/specs/04-isolation-demo-inspector-and-demo-agent.md inside packages/datastore/experiment-store.
+
+Built:
+- isolation-demo/server.js, public inspector (Experiments, Write History, Event Feed, Diagnostics), and isolation-demo/demo-agent.js
+- Make targets demo and demo-agent
+- Real read-only default on .local/experiment-store; sandbox writes on .local/experiment-store-sandbox
+- Banners REAL STORE — READ ONLY and SANDBOX — TEST WRITES, sandbox row labels, Reset, Reset sandbox, and labeled SIMULATION controls
+- README Isolation Demo launch details
+
+The demo calls the public store library only. It keeps no second private database and does not import Fast Preview Lab or Minecraft Lab.
+
+Validation:
+- make -C packages/datastore/experiment-store test — 51 passed, 0 failed
+- make demo printed http://127.0.0.1:8766/ and served Experiments
+- Headless Chrome click-through tour: empty real list, sandbox save with accepted → queued → durable, retry same key, declare seeds, finished/failed/missing seeds, pack-file and volume reads, notes, session pointer, write history, event feed, switch back to unchanged real store, labeled simulation, Reset
+- demo-agent listed the production store and sandbox records with no browser
+
+Spec Status set to resolved. Nothing left undone for this work order.

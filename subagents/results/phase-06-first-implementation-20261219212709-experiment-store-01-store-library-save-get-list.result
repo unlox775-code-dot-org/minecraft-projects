@@ -1,0 +1,8 @@
+STATUS: succeeded
+SUMMARY: Implemented the experiment-store save/get/list library with immutable pack snapshots and passed spec 01 acceptance tests.
+DETAILS:
+Built the Node library in packages/datastore/experiment-store with saveExperiment, updateNotes, saveSessionPointer, getExperiment, listExperiments, getPackSnapshotFile, listWriteHistory, and openTempStore(). Saves inventory packs through worldgen-files inspectPack, copy listed files into an immutable snapshot, keep decimal-string seeds, assign sequence numbers from 1, honor idempotency keys, and hold write-incomplete packs until they complete. Fixture packs live under fixtures/. README interface section matches the spec 01 operations.
+
+Ran make -C packages/datastore/experiment-store test: 17 passed, 0 failed. Spec 01 is resolved.
+
+Left undone: volume and seed-sweep records (spec 02), crash-recovery/watch/compaction proofs (spec 03), and Isolation Demo (spec 04).

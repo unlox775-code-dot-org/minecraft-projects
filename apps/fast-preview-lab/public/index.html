@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fast Preview Lab</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body data-first-screen="vanilla-biomes">
+    <div class="app">
+      <nav class="nav" aria-label="Screens">
+        <p class="brand">Fast Preview Lab</p>
+        <button type="button" class="nav-item is-active" data-screen="vanilla-biomes">Vanilla Biomes</button>
+        <button type="button" class="nav-item" data-screen="new-idea">New Idea</button>
+        <button type="button" class="nav-item" data-screen="preview">Preview</button>
+        <button type="button" class="nav-item" data-screen="seed-sweep">Seed Sweep</button>
+        <button type="button" class="nav-item" data-screen="experiments">Experiments</button>
+        <button type="button" class="nav-item" data-screen="setup">Setup / diagnostics</button>
+      </nav>
+
+      <main class="main">
+        <section id="screen-vanilla-biomes" class="screen" data-screen-panel="vanilla-biomes">
+          <header class="screen-head">
+            <div>
+              <h1>Vanilla Biomes</h1>
+              <p class="question">What does this vanilla biome actually contain as a whole place?</p>
+            </div>
+            <p class="data-mode">Real read-only · local vanilla cache or chosen pack</p>
+          </header>
+
+          <div id="cache-banner" class="banner" hidden></div>
+          <p id="suggestion" class="suggestion" hidden></p>
+
+          <form id="vanilla-controls" class="controls" autocomplete="off">
+            <label>
+              Minecraft version
+              <input id="minecraft-version" name="minecraftVersion" />
+            </label>
+            <label class="grow">
+              Pack folder
+              <input id="pack-folder" name="packFolder" />
+            </label>
+            <label>
+              Biome name
+              <input id="biome-name" name="biomeName" placeholder="minecraft:windswept_hills" />
+            </label>
+            <label>
+              Search
+              <input id="biome-search" name="search" placeholder="Filter names and labels" />
+            </label>
+            <button type="submit" id="open-biome">Open biome</button>
+            <button type="button" id="reload-list">Reload list</button>
+          </form>
+
+          <p id="list-status" class="status"></p>
+
+          <div class="vanilla-layout">
+            <aside class="biome-list-pane">
+              <h2>Biomes</h2>
+              <ul id="biome-list" class="biome-list"></ul>
+            </aside>
+
+            <article class="card-pane">
+              <h2 id="card-title">Whole place</h2>
+              <p id="card-status" class="status">Choose a biome to fill the card.</p>
+              <div id="biome-card" class="biome-card" hidden></div>
+              <div id="files-strip" class="files-strip" hidden>
+                <h3>Files</h3>
+                <div id="file-chips" class="file-chips"></div>
+              </div>
+            </article>
+
+            <aside class="file-pane">
+              <h2>File</h2>
+              <p id="file-status" class="status">Click a file chip to see its role and excerpt.</p>
+              <div id="file-panel" hidden>
+                <p><strong>Path:</strong> <span id="file-path"></span></p>
+                <p><strong>Role:</strong> <span id="file-role"></span></p>
+                <p><strong>Kind:</strong> <span id="file-kind"></span></p>
+                <pre id="file-excerpt"></pre>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="screen-setup" class="screen" data-screen-panel="setup" hidden>
+          <header class="screen-head">
+            <div>
+              <h1>Setup / diagnostics</h1>
+              <p class="question">Can this machine generate yet, and what just failed?</p>
+            </div>
+            <p class="data-mode">Real machine and cache state</p>
+          </header>
+
+          <form id="setup-controls" class="controls" autocomplete="off">
+            <label>
+              Minecraft version
+              <input id="setup-version" />
+            </label>
+            <label class="grow">
+              Cache path
+              <input id="setup-cache-path" />
+            </label>
+            <label class="grow">
+              Store path
+              <input id="setup-store-path" />
+            </label>
+            <button type="button" id="prepare-runtime">Prepare runtime</button>
+            <label class="check">
+              <input type="checkbox" id="download-missing" />
+              Download missing game files into the local cache
+            </label>
+            <button type="button" id="open-logs">Open logs</button>
+            <button type="button" id="refresh-setup">Refresh badge</button>
+          </form>
+
+          <p id="readiness-badge" class="badge">Checking readiness…</p>
+          <div id="setup-failure" class="banner" hidden></div>
+
+          <dl class="setup-grid">
+            <div><dt>JDK</dt><dd id="setup-jdk">—</dd></div>
+            <div><dt>Game files</dt><dd id="setup-jars">—</dd></div>
+            <div><dt>EULA</dt><dd id="setup-eula">—</dd></div>
+            <div><dt>Cache path</dt><dd id="setup-cache-shown">—</dd></div>
+            <div><dt>Store path</dt><dd id="setup-store-shown">—</dd></div>
+            <div><dt>Vanilla cache</dt><dd id="setup-vanilla-cache">—</dd></div>
+          </dl>
+
+          <h2>Write history</h2>
+          <p id="write-history-status" class="status"></p>
+          <table class="history">
+            <thead>
+              <tr>
+                <th>Sequence</th>
+                <th>Time</th>
+                <th>Operation</th>
+                <th>Experiment</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="write-history-body"></tbody>
+          </table>
+
+          <details class="telemetry">
+            <summary>Internal telemetry</summary>
+            <pre id="telemetry-panel"></pre>
+          </details>
+
+          <div id="logs-panel" hidden>
+            <h2>Recent logs</h2>
+            <pre id="logs-text"></pre>
+          </div>
+        </section>
+
+        <section id="screen-new-idea" class="screen" data-screen-panel="new-idea" hidden>
+          <header class="screen-head">
+            <div>
+              <h1>New Idea</h1>
+              <p class="question">If I describe this biome in ordinary language, what pack files would create it, and did the check pass?</p>
+            </div>
+            <p class="data-mode">Generated pack in a working folder · store write only on Save</p>
+          </header>
+
+          <p id="idea-save-label" class="badge">not yet saved</p>
+          <p id="idea-work-status" class="status"></p>
+          <div id="idea-failure" class="banner" hidden></div>
+          <div id="idea-stop" class="banner" hidden></div>
+
+          <form id="idea-controls" class="controls idea-controls" autocomplete="off">
+            <label class="grow idea-text">
+              Describe the biome
+              <textarea id="biome-idea" rows="4" placeholder="hills a bit steeper and closer than vanilla hills, grass on top."></textarea>
+            </label>
+            <label>
+              Base biome
+              <input id="idea-base-biome" placeholder="minecraft:windswept_hills" />
+            </label>
+            <label>
+              Destination biome name
+              <input id="idea-biome-name" placeholder="optional; producer derives an id if empty" />
+            </label>
+            <label>
+              Namespace
+              <input id="idea-namespace" placeholder="workshop" />
+            </label>
+            <label>
+              Minecraft version
+              <input id="idea-version" />
+            </label>
+            <label class="grow">
+              Working pack folder
+              <input id="idea-pack-folder" />
+            </label>
+            <label class="grow">
+              Store path
+              <input id="idea-store-path" />
+            </label>
+            <label class="grow">
+              Notes
+              <input id="idea-notes" placeholder="optional notes kept with the Experiment" />
+            </label>
+            <button type="button" id="write-pack">Write pack</button>
+            <button type="button" id="explain-pack">Explain pack</button>
+            <button type="button" id="propose-pack">Propose pack (AI)</button>
+            <button type="button" id="save-experiment" disabled>Save experiment</button>
+            <button type="button" id="clear-idea">Clear</button>
+          </form>
+
+          <div class="idea-layout">
+            <article class="card-pane">
+              <h2>Pack Result</h2>
+              <p id="pack-result-status" class="status">Write pack or Propose pack to fill the guessed files.</p>
+              <p id="returned-biome-id" class="status"></p>
+              <p id="pack-hash-note" class="status"></p>
+              <div id="guess-notes" class="guess-notes" hidden></div>
+              <div id="uninterpreted-phrases" class="uninterpreted" hidden></div>
+              <div id="missing-references" class="banner" hidden></div>
+              <div id="idea-files-strip" class="files-strip" hidden>
+                <h3>Guessed pack files</h3>
+                <div id="idea-file-chips" class="file-chips"></div>
+              </div>
+              <div id="explain-roles" class="explain-roles" hidden>
+                <h3>Explain-this-file roles</h3>
+                <ul id="explain-role-list"></ul>
+              </div>
+            </article>
+
+            <aside class="file-pane">
+              <h2>File</h2>
+              <p id="idea-file-status" class="status">Click a file chip to see its role and excerpt.</p>
+              <div id="idea-file-panel" hidden>
+                <p><strong>Path:</strong> <span id="idea-file-path"></span></p>
+                <p><strong>Role:</strong> <span id="idea-file-role"></span></p>
+                <p><strong>Kind:</strong> <span id="idea-file-kind"></span></p>
+                <pre id="idea-file-excerpt"></pre>
+              </div>
+            </aside>
+          </div>
+        </section>
+        <section id="screen-preview" class="screen" data-screen-panel="preview" hidden>
+          <header class="screen-head">
+            <div>
+              <h1>Preview</h1>
+              <p class="question">What blocks does this pack actually generate for this seed?</p>
+            </div>
+            <p class="data-mode">Generated from the current pack and seed · no Minecraft window</p>
+          </header>
+
+          <p id="preview-header" class="badge">generated from pack … seed …</p>
+          <div id="preview-sample-banner" class="banner sample-banner" hidden>SAMPLE · fixture volume, not real generation</div>
+          <p id="preview-work-status" class="status"></p>
+          <div id="preview-failure" class="banner" hidden></div>
+          <div id="preview-event-gap" class="banner" hidden></div>
+
+          <form id="preview-controls" class="controls" autocomplete="off">
+            <label>
+              Minecraft version
+              <input id="preview-version" />
+            </label>
+            <label class="grow">
+              Pack folder
+              <input id="preview-pack-folder" />
+            </label>
+            <label>
+              Seed
+              <input id="preview-seed" inputmode="numeric" />
+            </label>
+            <label>
+              Generation depth
+              <input id="preview-depth" />
+            </label>
+            <label>
+              Origin X
+              <input id="preview-origin-x" />
+            </label>
+            <label>
+              Origin Y
+              <input id="preview-origin-y" />
+            </label>
+            <label>
+              Origin Z
+              <input id="preview-origin-z" />
+            </label>
+            <label>
+              Size X
+              <input id="preview-size-x" />
+            </label>
+            <label>
+              Size Y
+              <input id="preview-size-y" />
+            </label>
+            <label>
+              Size Z
+              <input id="preview-size-z" />
+            </label>
+            <label class="grow">
+              Cache path
+              <input id="preview-cache-path" />
+            </label>
+            <label class="grow">
+              Store path
+              <input id="preview-store-path" />
+            </label>
+            <label class="grow">
+              Experiment id
+              <input id="preview-experiment-id" placeholder="required to save a volume" />
+            </label>
+            <button type="button" id="preview-generate">Generate</button>
+            <button type="button" id="preview-surface-only">Surface only</button>
+            <button type="button" id="preview-full-box">Full box</button>
+            <label>
+              Slice Y
+              <input id="preview-slice-y" type="range" min="-32" max="31" value="31" />
+            </label>
+            <button type="button" id="preview-export-png">Export PNG</button>
+            <button type="button" id="preview-save-volume">Save volume</button>
+            <button type="button" id="preview-open-minecraft-lab">Open in Minecraft Lab</button>
+            <button type="button" id="preview-load-sample">Draw sample volume</button>
+          </form>
+          <p id="preview-handoff-status" class="status"></p>
+
+          <div class="preview-layout">
+            <article class="card-pane preview-canvas-pane">
+              <h2>Colored blocks</h2>
+              <p class="status">Drag to orbit, scroll to zoom, click a block to inspect.</p>
+              <canvas id="preview-canvas" width="720" height="480"></canvas>
+              <p id="preview-png-path" class="status"></p>
+              <p id="preview-save-label" class="status"></p>
+            </article>
+            <aside class="file-pane">
+              <h2>Block Inspector</h2>
+              <p id="preview-inspector-status" class="status">Click a block to see id, X/Y/Z, and display color.</p>
+              <dl id="preview-inspector" class="preview-inspector" hidden>
+                <div><dt>Block id</dt><dd id="inspect-block-id">—</dd></div>
+                <div><dt>X / Y / Z</dt><dd id="inspect-xyz">—</dd></div>
+                <div><dt>Display color</dt><dd id="inspect-color">—</dd></div>
+              </dl>
+              <h2>Volume summary</h2>
+              <p id="preview-seed-label" class="status">No volume on screen.</p>
+              <pre id="preview-summary"></pre>
+            </aside>
+          </div>
+        </section>
+        <section id="screen-seed-sweep" class="screen" data-screen-panel="seed-sweep" hidden>
+          <header class="screen-head">
+            <div>
+              <h1>Seed Sweep</h1>
+              <p class="question">How does this same idea look on these other seeds?</p>
+            </div>
+            <p class="data-mode">Generated · eight sequential seeds starting at the current Preview seed</p>
+          </header>
+
+          <p id="sweep-header" class="badge">generated from pack …</p>
+          <div id="sweep-sample-banner" class="banner sample-banner" hidden>SAMPLE · fixture volume, not real generation</div>
+          <p id="sweep-work-status" class="status"></p>
+          <div id="sweep-failure" class="banner" hidden></div>
+          <div id="sweep-gap" class="banner" hidden></div>
+
+          <form id="sweep-controls" class="controls" autocomplete="off">
+            <label>
+              Minecraft version
+              <input id="sweep-version" />
+            </label>
+            <label class="grow">
+              Pack folder
+              <input id="sweep-pack-folder" />
+            </label>
+            <label class="grow">
+              Seed list
+              <input id="sweep-seed-list" placeholder="42, 43, 44, 45, 46, 47, 48, 49" />
+            </label>
+            <label>
+              Generation depth
+              <input id="sweep-depth" />
+            </label>
+            <label>
+              Origin X
+              <input id="sweep-origin-x" />
+            </label>
+            <label>
+              Origin Y
+              <input id="sweep-origin-y" />
+            </label>
+            <label>
+              Origin Z
+              <input id="sweep-origin-z" />
+            </label>
+            <label>
+              Size X
+              <input id="sweep-size-x" />
+            </label>
+            <label>
+              Size Y
+              <input id="sweep-size-y" />
+            </label>
+            <label>
+              Size Z
+              <input id="sweep-size-z" />
+            </label>
+            <label class="grow">
+              Cache path
+              <input id="sweep-cache-path" />
+            </label>
+            <label class="grow">
+              Store path
+              <input id="sweep-store-path" />
+            </label>
+            <label class="grow">
+              Experiment id
+              <input id="sweep-experiment-id" placeholder="optional until Save" />
+            </label>
+            <button type="button" id="sweep-start">Sweep</button>
+            <button type="button" id="sweep-cancel">Cancel</button>
+            <button type="button" id="sweep-previous">Previous seed</button>
+            <button type="button" id="sweep-next">Next seed</button>
+            <button type="button" id="sweep-save-finished">Save finished volumes</button>
+            <button type="button" id="sweep-export-png">Export PNG</button>
+            <button type="button" id="sweep-open-minecraft-lab">Open in Minecraft Lab</button>
+          </form>
+          <p id="sweep-handoff-status" class="status"></p>
+
+          <div class="sweep-layout">
+            <article class="card-pane">
+              <h2>Seed filmstrip</h2>
+              <div id="sweep-filmstrip" class="sweep-filmstrip"></div>
+              <h2>Current seed</h2>
+              <p class="status">Drag to orbit, scroll to zoom. Clicking a finished seed redraws Preview.</p>
+              <canvas id="sweep-canvas" width="720" height="420"></canvas>
+              <p id="sweep-png-path" class="status"></p>
+              <p id="sweep-save-label" class="status"></p>
+            </article>
+            <aside class="file-pane">
+              <h2>Seed table</h2>
+              <table class="history sweep-table">
+                <thead>
+                  <tr>
+                    <th>Sequence</th>
+                    <th>Seed</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="sweep-table-body"></tbody>
+              </table>
+            </aside>
+          </div>
+        </section>
+        <section id="screen-experiments" class="screen" data-screen-panel="experiments" hidden>
+          <header class="screen-head">
+            <div>
+              <h1>Experiments</h1>
+              <p class="question">Which ideas have I actually saved, and can I reopen this one?</p>
+            </div>
+            <p class="data-mode">Real read of experiment-store · local store path</p>
+          </header>
+
+          <div id="experiments-sample-banner" class="banner sample-banner" hidden>SAMPLE · labeled sample store, not the founder list</div>
+          <p id="experiments-work-status" class="status"></p>
+          <p id="experiments-handoff-status" class="status"></p>
+          <div id="experiments-failure" class="banner" hidden></div>
+          <div id="experiments-event-gap" class="banner" hidden></div>
+
+          <form id="experiments-controls" class="controls" autocomplete="off">
+            <label class="grow">
+              Store path
+              <input id="experiments-store-path" />
+            </label>
+            <label>
+              Filter
+              <input id="experiments-filter" placeholder="idea text substring" />
+            </label>
+            <label class="grow">
+              Experiment id
+              <input id="experiments-id" placeholder="open or reopen by id" />
+            </label>
+            <button type="button" id="experiments-refresh">Refresh</button>
+            <button type="button" id="experiments-open">Open</button>
+            <button type="button" id="experiments-reopen">Reopen</button>
+            <button type="button" id="experiments-open-minecraft-lab">Open in Minecraft Lab</button>
+            <button type="button" id="experiments-sample-store">Open labeled sample store</button>
+            <button type="button" id="experiments-founder-store">Return to founder store</button>
+          </form>
+
+          <div class="experiments-layout">
+            <aside class="biome-list-pane">
+              <h2>Saved ideas</h2>
+              <p id="experiments-list-status" class="status">Listing saved Experiments…</p>
+              <ul id="experiments-list" class="biome-list"></ul>
+            </aside>
+
+            <article class="card-pane">
+              <h2>Open Experiment</h2>
+              <p id="experiments-open-status" class="status">Open a row to see the Biome Idea, pack snapshot, notes, and Seed Table.</p>
+              <div id="experiments-record" hidden>
+                <p><strong>Biome Idea:</strong> <span id="experiments-idea"></span></p>
+                <p><strong>Saved:</strong> <span id="experiments-saved-at"></span></p>
+                <p><strong>Pack snapshot:</strong> <span id="experiments-pack-path"></span></p>
+                <div id="experiments-files-strip" class="files-strip">
+                  <h3>Pack snapshot files</h3>
+                  <div id="experiments-file-chips" class="file-chips"></div>
+                </div>
+                <label class="grow experiments-notes">
+                  Notes
+                  <textarea id="experiments-notes" rows="3"></textarea>
+                </label>
+                <button type="button" id="experiments-update-notes">Update notes</button>
+                <h3>Seed Table</h3>
+                <table class="history sweep-table">
+                  <thead>
+                    <tr>
+                      <th>Sequence</th>
+                      <th>Seed</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="experiments-seed-table"></tbody>
+                </table>
+                <h3>Session-history pointers</h3>
+                <p id="experiments-pointers-status" class="status">No session-history pointers on this record.</p>
+                <ul id="experiments-pointers" class="biome-list"></ul>
+              </div>
+            </article>
+
+            <aside class="file-pane">
+              <h2>Snapshot file</h2>
+              <p id="experiments-file-status" class="status">Click a snapshot file to read the copied contents.</p>
+              <div id="experiments-file-panel" hidden>
+                <p><strong>Path:</strong> <span id="experiments-file-path"></span></p>
+                <pre id="experiments-file-excerpt"></pre>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

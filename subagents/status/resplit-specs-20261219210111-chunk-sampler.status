@@ -1,0 +1,28 @@
+succeeded
+packages/lib/chunk-sampler
+log: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/logs/resplit-specs-20261219210111-chunk-sampler.log
+result: /Users/dave/keepers/mirrors/dave/minecraft-projects-alt/subagents/results/resplit-specs-20261219210111-chunk-sampler.result
+summary: Split the chunk-sampler combined spec into five numbered work-order specs and replaced the original file with a resolved index.
+provider: cursor
+runtime: local-cursor-agent
+cursor_agent_bin: /Users/dave/.local/bin/cursor-agent
+details:
+Wrote numbered specs under packages/lib/chunk-sampler/docs/specs/:
+- 01-runtime-cache-and-volume-format.md
+  Depends On: none
+  Cross-Product Depends On: packages/lib/minecraft-session stage 01- shared cache, prepareRuntime, and EULA (filename will be the numbered spec from that product); packages/lib/worldgen-files stage 01- vanilla cache plus list, read, explain, and inspectPack (filename will be the numbered spec from that product)
+- 02-generate-block-volume.md
+  Depends On: 01-runtime-cache-and-volume-format.md
+  Cross-Product Depends On: packages/lib/worldgen-files stage 01- inspectPack (filename will be the numbered spec from that product); packages/lib/minecraft-session stage 01- shared cache (filename will be the numbered spec from that product)
+- 03-sweep-queue-hold-cancel-events.md
+  Depends On: 01-runtime-cache-and-volume-format.md, 02-generate-block-volume.md
+  Cross-Product Depends On: packages/lib/worldgen-files stage 01- inspectPack (filename will be the numbered spec from that product)
+- 04-isolation-demo-and-demo-agent.md
+  Depends On: 01-runtime-cache-and-volume-format.md, 02-generate-block-volume.md, 03-sweep-queue-hold-cancel-events.md
+- 05-soak-and-owned-checks.md
+  Depends On: 01-runtime-cache-and-volume-format.md, 02-generate-block-volume.md, 03-sweep-queue-hold-cancel-events.md, 04-isolation-demo-and-demo-agent.md
+  Cross-Product Depends On: packages/lib/minecraft-session stages 03- client and 04- spectator, and apps/minecraft-lab stage 02- client/spectator/handoff (filenames will be the numbered specs from those products). This package does not own client or spectator; 05- keeps soak plus the generator-output proof.
+
+Replaced packages/lib/chunk-sampler/docs/specs/20261219180913-initial-chunk-sampler.md with a resolved index listing those five filenames.
+
+Left undone: no product code, README, customer docs, or Phase 06 build. Numbered specs remain Spec Status: unresolved until implementation.
