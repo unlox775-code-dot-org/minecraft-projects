@@ -396,4 +396,197 @@ Accept Fast Preview Lab as an in-process library customer whose Experiments auth
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This store accepts Fast Preview Lab as an in-process library customer. Fast Preview Lab’s server process and agent CLI import this package’s public operations and call them with a shared `storePath`. This store is the authority for saved Experiments. Fast Preview Lab owns no durable production experiment list.
+
+Phase 06 implements this response. Function names below are the contract Phase 06 of Fast Preview Lab can import. Implementation of this store stays `Spec Status: unresolved` until the library, Isolation Demo, and validation succeed.
+
+### How this customer will consume the store
+
+**Accepted:** import the Node library in-process; use it as the durable data source and event feed; recover with `listExperiments` and `getExperiment` after a missed event or process restart; hand Minecraft Lab only an Experiment id.
+
+**Rejected:**
+
+- Embedding the Isolation Demo inspector as the Experiments screen.
+- A separately launched HTTP store process as the first-slice contract. A later facade, if any, must wrap these same library operations.
+- An app-owned JSON experiment list with this store as a backup.
+- Watch-only consumption with no list or get recovery.
+- Asking this store to call `writeBiomePack` or `generateBlockVolume`.
+- Side-channeling the working pack folder to Minecraft Lab.
+
+Default production `storePath`: `<repository-root>/.local/experiment-store`. Fast Preview Lab and Minecraft Lab both open that path unless Setup names another real store. The Isolation Demo sandbox path is `<repository-root>/.local/experiment-store-sandbox` and never appears as the production default. Tests open a caller-chosen temporary `storePath`. Fixture or sandbox rows never mix unlabeled into a production path.
+
+Language-level surface: Node library. Every function takes one options object and returns a Promise of a result object. Success is `{ ok: true, ... }`. Failure is `{ ok: false, failure }` with `class: "permanent" | "transient"`, a stable `code`, `message`, and `storePath` plus experiment id, record kind, seed, volume id, or time range when those exist. Thrown exceptions are not the contract.
+
+Every mutating call waits until the write is durable, then returns ids and `sequenceNumber`. While the Promise is pending, the UI shows saving. Accept-but-not-yet-durable is never shown as saved. If the caller process dies after accept, store restart finishes the held save or reports a named permanent error.
+
+### Seeds, sequence numbers, and latest
+
+Minecraft seeds are stored, compared, and returned as decimal strings on every write, read, seed table, and event. A decimal string that fits a 64-bit signed Minecraft seed is accepted. The first durable sequence number in a store is `1`. An empty store has `lastSequenceNumber` `0`. Sequence numbers increase by one per durable write for that store path.
+
+`listExperiments` with an empty filter returns newest durable `updatedAt` first, then `savedAt`. “Latest saved Experiment” is row 0. There is no separate `getLatestExperiment` call in the first implementation.
+
+### Seven confirmation points Fast Preview Lab asked Phase 05 to settle
+
+1. **`saveExperiment` returns `packSnapshotPath` plus the saved file list only after the snapshot is durable. Pack snapshots stay immutable after save.** Accepted. The store copies the completed pack into `{storePath}/experiments/{experimentId}/pack/`, which is a Minecraft data-pack directory (`pack.mcmeta` plus `data/<namespace>/...`). Later edits to `packSnapshotFolder` cannot change the saved Experiment. A changed idea or rewritten working pack is a new `saveExperiment` with a new idempotency key. Notes change only through `updateNotes`.
+2. **`getExperiment` returns the seed table, volume ids, notes, snapshot path, and session pointers Minecraft Lab may have written.** Accepted. Declared seeds with no volume and no failure remain `missing`. Session pointers are listed oldest first, in durable write order.
+3. **`saveBlockVolume` accepts a volume file path and a documented volume format, and `getBlockVolume` returns a store-owned location this app can reopen without regenerating.** Accepted. Preferred input is `volumeFilePath`. `volumeBytes` is accepted as the alternative. The store reads and summarizes through `chunk-sampler` `readVolumeFile` and `summarizeBlockVolume`, copies the verified bytes to `{storePath}/experiments/{experimentId}/volumes/{volumeId}`, and returns that path as `volumeLocation`. The copied file remains a legal `readVolumeFile` input after the original working path is gone. This store does not re-parse the volume grid with a private reader and does not regenerate blocks.
+4. **Seeds are 64-bit-safe decimal strings on every write, read, and event.** Accepted.
+5. **`declareSeeds` runs before or as a sweep saves, and a later sweep does not delete previously saved volumes.** Accepted. A later declaration keeps every previously saved volume and failure, adds newly declared seeds as missing, and leaves undeclared leftover seeds visible. `saveBlockVolume` for a seed that was not declared is accepted and adds that seed as finished, so Preview can save one generated seed without a sweep declaration.
+6. **Overlapping saves during a sweep are queued, not rejected.** Accepted. This store serializes durable writes for one store path. Callers may overlap writes. “Callers must serialize” is not a contract.
+7. **The same store path is readable by Minecraft Lab, which receives only an Experiment id from this app.** Accepted.
+
+### Accepted write contracts
+
+#### `saveExperiment`
+
+Accepted input fields: `storePath`, `idea` (required, non-empty), `packSnapshotFolder`, `notes`, `idempotencyKey`, `minecraftVersion`, optional `biomeName`. If `minecraftVersion` is omitted, the store records the version from the local vanilla cache metadata when present; otherwise it records `current-targeted-release` and says so in telemetry.
+
+Durable output:
+
+```text
+{
+  ok: true,
+  experimentId,
+  sequenceNumber,
+  savedPackFiles,
+  packSnapshotPath,
+  packSnapshotId,
+  createdAt,
+  updatedAt,
+  loadable,
+  missingReferences
+}
+```
+
+`savedPackFiles` is the relative path list. Snapshot behavior:
+
+- Inventory the completed pack through `worldgen-files`, then copy the listed files. Blind recursive copy is rejected because temp files and incomplete writes must not become durable experiments.
+- Missing folder, unreadable folder, missing `pack.mcmeta`, no biome files, or a path that escapes the pack are permanent and named. No experiment row appears.
+- `write-incomplete` is transient: the store holds the save and retries inventory until the folder is complete, or reports a named failure if it never completes. A silent partial experiment is never marked saved.
+- A complete but unloadable pack is saved with `loadable: false` and named `missingReferences`. This store does not invent a different pack.
+- If loadability cannot be decided because the vanilla cache is missing, the complete files are still copied and `loadable` is `"unchecked"` with a named reason.
+- Retrying the same `idempotencyKey` with the same idea and pack folder returns the original `experimentId`.
+- The same key with a different idea or pack folder is permanent `idempotency-conflict`.
+
+This store will import `worldgen-files` on the save path for inventory, roles, `loadable`, and `missingReferences`. It will not call `writeBiomePack`, `readVanillaBiome`, or author pack files.
+
+#### `declareSeeds`
+
+Accepted. `seedList` is decimal-string seeds in sweep order. Returns `{ ok: true, seedTable, sequenceNumber }` after durable. Unknown `experimentId` is permanent `experiment-not-found`.
+
+#### `saveBlockVolume`
+
+Accepted input includes decimal-string `seed` and a `volumeRecord` with `region`, `generationDepth`, `volumeFilePath` or `volumeBytes`, `blockCounts`, `generationTimeMs`, `minecraftVersion`, `packSnapshotPath`, and optional sampler `sequenceNumber`.
+
+Durable output: `{ ok: true, volumeId, sequenceNumber }`.
+
+- Seed inside the file must match the `seed` argument. Mismatch is permanent `seed-mismatch` and names both seeds.
+- Missing experiment id is permanent `experiment-not-found`.
+- Unreadable volume file is permanent `volume-file-unreadable`. Invalid or truncated volume, unknown format, or a scratch world folder is permanent `invalid-volume`. The seed is not marked finished.
+- Saving the same seed again with a new idempotency key keeps the previous volume and returns permanent `seed-volume-conflict`. Silent overwrite is rejected. An explicit replace that keeps old bytes is deferred past the first implementation.
+- A previously failed seed later given a successful volume is refused with permanent `seed-failure-conflict`. The failure remains in write history. The founder can start a new sweep declaration only in the sense of adding seeds; replacing a failed seed is not first-slice behavior.
+- Idempotent retry with the same key returns the original `volumeId`.
+
+This store will import `chunk-sampler` to read and summarize caller-supplied volume files. It will not call `generateBlockVolume`, `sweepSeeds`, or `generationEvents` to decide that a save happened.
+
+#### `saveSeedFailure`
+
+Accepted. Returns `{ ok: true, sequenceNumber, seedRow }` after durable. The seed row is `failed` with the named reason. Other seeds stay unchanged. Unknown experiment id is permanent.
+
+#### `updateNotes`
+
+Accepted. Replaces experiment notes. Returns `{ ok: true, sequenceNumber, notes }` after durable. It does not change the Biome Idea or the pack snapshot. Unknown experiment id is permanent. Retrying the same key returns the original saved notes.
+
+### Accepted reads, events, and diagnostics
+
+`listExperiments({ storePath, filter })` returns rows `{ experimentId, idea, savedAt, updatedAt, seedStatusSummary, lastSequenceNumber }`. Empty list is success. Unreadable store is a named failure, not a fake empty list.
+
+`getExperiment` returns the full record Fast Preview Lab named, including `minecraftVersion`, `biomeName` when stored, `packSnapshotPath`, `packSnapshotId`, `savedPackFiles`, `packFiles` with optional role hints, `loadable`, `missingReferences`, seed table rows, session pointers, and `lastSequenceNumber`. Unknown id is permanent `experiment-not-found`. Corrupt or incomplete snapshot is permanent `experiment-corrupt` or `pack-snapshot-missing`.
+
+`getPackSnapshotFile` returns `{ fileName, relativePath, roleHint?, contents, encoding }` for one copied snapshot file. Relative path uses `/` and stays inside the snapshot. Missing file is permanent `pack-file-not-found`. A path that escapes the snapshot is permanent `path-outside-snapshot`.
+
+`getBlockVolume` returns `{ experimentId, seed, region, generationDepth, blockCounts, generationTimeMs, volumeLocation, minecraftVersion, formatVersion, contentHash }` where `volumeLocation` is the store-owned file path. Missing volume is permanent `volume-not-found`.
+
+`listWriteHistory` returns `{ sequenceNumber, time, operation, experimentId, outcome }` and returns a gap as a gap.
+
+`watchExperiments` is accepted as requested. First subscribe with no last-seen sequence delivers events for writes that become durable after the subscription starts and returns the current last sequence number so the caller can recover older state with list and get. Reconnect with `lastSeenSequenceNumber` replays durable events after that number, or reports a named gap. Events fire after the write is durable. Delivery is at least once. The idempotent key is sequence number plus experiment id, and seed or volume id or pointer id when present.
+
+Event payloads include at least:
+
+| Event | Payload |
+| --- | --- |
+| `experiment-saved` | `storePath`, `experimentId`, `idea`, `sequenceNumber`, `time` |
+| `experiment-updated` | `storePath`, `experimentId`, `sequenceNumber`, `time` |
+| `seeds-declared` | `storePath`, `experimentId`, `seedList`, `sequenceNumber`, `time` |
+| `volume-saved` | `storePath`, `experimentId`, `seed`, `volumeId`, `sequenceNumber`, `time` |
+| `seed-failed` | `storePath`, `experimentId`, `seed`, `reason`, `sequenceNumber`, `time` |
+| `notes-updated` | `storePath`, `experimentId`, `sequenceNumber`, `time` |
+| `session-pointer-saved` | `storePath`, `experimentId`, `pointerId`, `sequenceNumber`, `time` |
+
+Recovery path after reconnect or process start: `listExperiments`, plus `getExperiment` for the open id, plus event replay from `lastSeenSequenceNumber`. A dedicated store snapshot is not required for the first implementation.
+
+`getStoreDiagnostics(storePath)` is accepted as a public read-only snapshot: store path, last sequence number, write-queue depth, last retry and backoff, last transient error, compaction or index state, last idempotency key, and whether background work waited for customer work.
+
+### Timing this producer documents
+
+On a development-machine local disk, a typical small pack snapshot and one default-region volume are expected to become durable in under two seconds after accept. A slow disk stays visible as saving. This producer does not publish a hard millisecond SLA.
+
+Transient retries visible to the caller use backoff bounded by 30 seconds. After that budget the call may return the last transient reason with `stillHeld: true`. The accepted write stays held and continues retrying until it is durable or a permanent error names what failed. The caller is not told the record was dropped. Compaction never turns a read or save into a rejected request.
+
+### Error codes Fast Preview Lab can show
+
+Permanent:
+
+- `store-path-missing`, `store-path-unreadable` (`store-unreadable` is accepted as the same failure)
+- `experiment-not-found`, `experiment-corrupt`
+- `pack-snapshot-missing`, `pack-snapshot-unreadable`, `pack-snapshot-incomplete`
+- `volume-file-unreadable`, `invalid-volume`, `volume-not-found`, `seed-mismatch`
+- `pack-file-not-found`, `path-outside-snapshot`
+- `idempotency-conflict`, `seed-volume-conflict`, `seed-failure-conflict`
+- `invalid-input` for an empty idea or a malformed seed string
+
+`seed-not-declared` is not used. An undeclared seed may be saved.
+
+Transient:
+
+- `disk-busy`, `lock-wait`, `interrupted-copy`, `write-incomplete`, `store-restarting`
+
+Permanent loss names store path, experiment id, record kind, and the time range of the failed write.
+
+### Customer-first rules this producer keeps
+
+An accepted save is kept or retried until it is on disk. Callers may overlap writes. Background compaction, retention, indexing, and logging yield to saves and reads. Transient retries are bounded by time. Backpressure is wait. Sequence numbers and gaps stay visible. Retrying the same idempotency key returns the original record. A declared seed with no volume and no failure remains missing. Permanent failure names what failed.
+
+There is no undo of a durable save. A failed save leaves the previous saved Experiment intact. Changing an idea after save creates a new Experiment. Sweep cancel is an app and `chunk-sampler` action; already accepted store writes still finish, and declared seeds that never arrived stay missing. This first implementation keeps seed states finished, failed, and missing. A cancelled-seed state is deferred.
+
+### Testing hooks this store will provide
+
+1. Any caller-chosen temporary `storePath`.
+2. A documented complete fixture pack folder under this package, with no Minecraft jars or vanilla dumps.
+3. A documented fixture volume file matching the format `chunk-sampler` publishes, so save and get round-trip in automated tests. Until that format is published, Phase 06 uses the fixture path `chunk-sampler` names.
+4. Stable failure `code` strings listed in this package README.
+5. Headless callable operations with no Isolation Demo and no browser.
+6. Event sequence numbers, reconnect replay, and gap reporting exercisable from the app process.
+7. Idempotent retry of the same key exercisable without the Isolation Demo UI.
+8. Test helpers, planning names: `openTempStore()`, `enableStoreFaults(storePath, faults)`, `crashStoreAfterAccept(storePath)`. Faults include delay a save, crash after accept, drop a watch subscriber, return a sequence gap, make the store path unreadable, and compact or index during save or read.
+9. Validation command planning name: `make -C packages/datastore/experiment-store test`.
+
+Cross-package tests call the real library. The store is not faked in the save-and-reopen proofs Fast Preview Lab listed.
+
+### Requests this store will not take
+
+Drawing, PNG export, pack authoring, block generation, starting Minecraft, writing session pointers for Fast Preview Lab, redistributing game files, keeping camera pose or unsaved PNG files, and acting as the Isolation Demo customer.
+
+### Tradeoffs
+
+- Inventory-plus-copy and volume read-plus-copy are slower than blind byte copy. A durable experiment with the wrong pack file set, the wrong seed, or a partial volume is not acceptable.
+- Refusing a second volume or a replacement of a failed seed keeps history honest. The founder starts a new experiment when the idea or the sample must change.
+- Mutating calls wait until durable rather than returning a held handle. Fast Preview Lab can show saving while the Promise is pending, which matches “show saved only after the store keeps it.”
+- `saveBlockVolume` does not require prior `declareSeeds`, because Preview saves one seed. Sweep still declares first so missing seeds stay visible.
+
+### Open questions
+
+- Exact `worldgen-files` inventory function name, waiting on that package’s Phase 05 response. Required outputs remain the copy list, roles, `loadable`, `missingReferences`, and `write-incomplete`.
+- Exact `chunk-sampler` volume-file extension, `formatVersion`, hash algorithm, whether `packContentHash` is present, and fixture path, waiting on that package’s Phase 05 response. This store will persist whatever identity fields that format carries, including `packContentHash` when present, and will not invent a pack fingerprint from the volume grid.
+
+These neighboring freezes are expected before this store’s Phase 06, because implementation order builds `worldgen-files` and `chunk-sampler` first.
