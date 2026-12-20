@@ -1,0 +1,7 @@
+STATUS: succeeded
+SUMMARY: Wrote experiment-store's customer request for chunk-sampler volume-file read, summary, identity, and named failure records on the save path.
+DETAILS:
+Filled only section 2 of packages/lib/chunk-sampler/customers/experiment-store.md from the experiment-store perspective.
+Preferred integration is an in-process library import of readVolumeFile and summarizeBlockVolume so saveBlockVolume can verify and copy a caller-supplied volume. First implementation does not call generateBlockVolume, sweepSeeds, or generationEvents.
+Requested a published volume-file format, 64-bit-safe seeds, contentHash, fixture volume file, named read failures, and Phase 05 confirmation points.
+Left producer-understanding and producer-response sections unchanged.
