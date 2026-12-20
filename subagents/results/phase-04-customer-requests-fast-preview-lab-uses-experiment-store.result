@@ -1,0 +1,4 @@
+STATUS: succeeded
+SUMMARY: Wrote Fast Preview Lab's customer request for experiment-store as an in-process library and durable Experiment authority covering save, reopen, sweep seeds, events, and Minecraft Lab handoff.
+DETAILS:
+Filled only the middle third of packages/datastore/experiment-store/customers/fast-preview-lab.md. The request confirms the producer understanding, prefers a library import over embedding the Isolation Demo or running a separate service, and names screen-by-screen operations, pack-snapshot and volume-record fields, 64-bit seeds, events, durability, error classes, immutable snapshots after save, testing hooks, and Phase 05 confirmation points. Producer-understanding and producer-response sections were left unchanged.
