@@ -1,0 +1,6 @@
+STATUS: succeeded
+SUMMARY: Filled experiment-store's customer request for chunk-sampler volume records, failure records, and durable ingest.
+DETAILS:
+Wrote only the Middle Third of packages/lib/chunk-sampler/customers/experiment-store.md.
+Phase 03 had left the producer-understanding section and both package specs as stubs, so the request was grounded in the consumer stub, chunk-sampler stub/README, Alternative B, and the customer-first durability rules.
+Preferred integration: import chunk-sampler as a library of Block Volume types, file codecs, and inspect helpers; the store persists handed-off finished and failed seed records and does not run generation or let the sampler write into the store.
