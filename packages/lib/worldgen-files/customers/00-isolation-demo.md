@@ -291,4 +291,65 @@ This request is met when I can launch the package-local demo, operate every publ
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This response is written from `packages/lib/worldgen-files`. The Isolation Demo stays this package’s factory floor and standing human customer. Phase 06 builds the runnable page and `demo-agent` from the updated spec. This spec stays `Spec Status: unresolved` until that implementation is validated.
+
+### Accepted request
+
+The Isolation Demo request is accepted as the human path for every public operation production customers can call.
+
+Launch:
+
+```sh
+make -C packages/lib/worldgen-files demo
+make -C packages/lib/worldgen-files demo-agent
+```
+
+`demo` serves a package-local desktop page from `packages/lib/worldgen-files/isolation-demo/` and prints the URL. First implementation uses `http://127.0.0.1:8766/` unless that port is taken. Viewport: 1280×800 or larger, usable down to 1024 px, landscape / desktop.
+
+`demo-agent` runs the same focus inputs and the same public functions from the terminal, with no browser.
+
+Public operations the page and `demo-agent` both call:
+
+- `listVanillaBiomes`
+- `readVanillaBiome`
+- `writeBiomePack`
+- `explainBiomePack`
+- `readPackFile`
+- `inspectPack` — the shared pack-folder inspection production customers now call
+- `getVanillaCacheStatus`
+- `getVanillaGenerationSource`
+
+The demo does not reimplement pack reading, card building, guess notes, role labels, missing-reference checks, write queueing, hashing, or failure objects.
+
+### Screens, modes, and controls
+
+Workbench is the default tab. Diagnostics is secondary.
+
+Safe default on open: targeted Minecraft version `26.4.1` unless the local vanilla cache records another installed release, Pack folder at the vanilla cache, Write destination at the package-local sandbox, biome name empty, idea empty, namespace `workshop`, banner `REAL READ-ONLY`. SAMPLE appears only when the cache is missing and the operator opts in.
+
+Accepted Workbench controls: Search, biome row, file chip, Write pack, Explain pack, Inspect pack, Clear, Use as pack folder, Reset. Inspect pack calls `inspectPack` on the current Pack folder, or on Pack Result’s folder after a write, with biome name optional. That is how this factory floor shows `loadable`, `completeForGenerator`, `packContentHash`, `missingReferences`, and `waitedForWrite` without a production app.
+
+Accepted Diagnostics simulations stay labeled `SIMULATION` and leave the real vanilla cache intact: missing cache, missing pack folder, biome not found, empty idea, write into the vanilla cache, missing referenced feature, write incomplete, path outside the pack, version mismatch, overlapping writes, read during write, transient IO busy, event-sequence gap, sandbox cleanup during a write.
+
+Reset restores safe defaults and leaves the vanilla cache, real folders, REAL WRITE destinations, and sandbox files on disk. `Clear sandbox` is a separate labeled action. If a write is queued or running, Reset waits for that write to finish or names the incomplete result.
+
+### Events and agent path
+
+Events carry sequence numbers starting at `1`. A gap names the missing range. The function return value remains the source of truth.
+
+`demo-agent` accepts `list`, `read`, `write`, `explain`, `inspect`, `read-file`, `cache-status`, and `vanilla-source`, and prints the same result objects the page shows.
+
+### Rejected or narrowed
+
+- Hidden demo-only APIs that production customers cannot call.
+- SAMPLE as the safe default when the vanilla cache is present.
+- Writing into the vanilla cache.
+- Generating Block Volumes, launching Minecraft, or saving experiments on this page.
+
+### Tradeoffs
+
+The demo shows Inspect pack as its own control because generation, session, snapshot, and launch customers now require pack-folder inspection with an optional biome name. Explain pack remains the file-role view for a named biome.
+
+### Open questions
+
+None that block Phase 06. If a later production customer adds another public read, this demo will expose that same function.

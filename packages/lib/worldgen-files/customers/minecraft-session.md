@@ -389,4 +389,98 @@ Until those answers exist, minecraft-session will treat a missing or unloadable 
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This response is written from `packages/lib/worldgen-files` for `packages/lib/minecraft-session`. Import is an in-process library. Preflight is required on every start. This package does not launch Minecraft and does not copy files into a world; it returns the copy list and hash minecraft-session uses.
+
+### Accepted integration
+
+minecraft-session imports `packages/lib/worldgen-files` and calls:
+
+```text
+inspectPack(minecraftVersion, packFolder, biomeName?)
+listVanillaBiomes(minecraftVersion, packFolder)
+readPackFile(minecraftVersion, packFolder, relativePath)
+getVanillaGenerationSource(minecraftVersion)
+```
+
+`inspectPackForSession` is a planning alias for `inspectPack`. This is the same inspection chunk-sampler calls. `biomeName` may be omitted.
+
+`writeBiomePack` and `readVanillaBiome` stay off the start path.
+
+Preferred copy path is accepted: minecraft-session copies `inspectPack.files` into the world’s datapacks directory. The first session path is a **folder datapack**. If a pack cannot load as a data pack, inspection returns permanent `requires-loader` and names the loader. Fabric is out of this first slice unless a later spec adds it.
+
+### Session fields on `inspectPack`
+
+All generation fields from the shared inspection are present. Session start also uses:
+
+| Field | Producer answer |
+| --- | --- |
+| `completeForSession` | Same completeness check as `completeForGenerator`. `pack.mcmeta`, matching format, and claimed worldgen files. |
+| `namespace` | Pack namespace, default `workshop`. |
+| `files` | Authoritative copy list, including `pack.mcmeta`, each with `path`, `kind`, `role`, `byteLength`, `sha256`. A path that escapes the pack folder is permanent `path-outside-pack`. |
+| `suggestedWorldDatapackName` | `workshop-<biomePath>` when one custom biome is present, for example `workshop-steep_hills`. Otherwise `workshop-pack`, or `<namespace>-pack`. minecraft-session should use this name under the world’s datapacks directory. |
+| `packContentHash` | Same hash rules as generation. |
+| `incompleteWrite`, `waitedForWrite` | Same wait-or-complete-pack rule. |
+
+`completeForSession` is the field start keys on.
+
+### Pack folder kinds
+
+1. Custom Biome Pack from `writeBiomePack`.
+2. Experiment snapshot folder: inspect as an ordinary pack folder. Same completeness, file list, and hash as the original completed pack after a byte-identical copy.
+3. Vanilla session source: vanilla card cache is **not** a legal session `packFolder`. Call `getVanillaGenerationSource(minecraftVersion)` and pass token `vanilla:<minecraftVersion>` with `generationSource: vanilla-datapack`. Minecraft loads its own vanilla data with no overlay.
+4. Fixture pack: marker file `.worldgen-files-fixture` yields `generationSource: fixture-pack`. minecraft-session may keep SAMPLE DATA files in its package if they follow the frozen layout.
+5. Any other datapack folder the operator names.
+
+### Layout, format, hills
+
+Same frozen layout as chunk-sampler. Targeted release **26.4.1**, data pack format **129.0**, `min_format` / `max_format` `[129, 0]`. Default namespace `workshop`. A custom hill pack must override noise settings and density functions for generated hills to change. A biome-file-only overlay can still be `completeForSession: true`; `hillsChangeGeneration` is then false.
+
+Successful `writeBiomePack` leaves the layout complete, or returns `ok: false` with missing ids named.
+
+### Hash and reopen rules
+
+Hash rules match chunk-sampler: completed packs only; SHA-256 over version plus sorted path and file hashes; rewrite produces a new hash.
+
+The requested reopen rules are confirmed:
+
+- First start of a new world: inspect source `packFolder`, copy `files`, record hash.
+- Reopen: inspect the requested `packFolder` again. If the world’s copied datapack hash matches, reopen. If the requested pack hash differs, minecraft-session returns a permanent failure naming both hashes, pack folder, world path, and seed. Silent replacement of a saved world’s datapack is refused.
+- If the source pack folder is missing on reopen and the world still contains a complete copied datapack, reopen may proceed with `sourcePackFolderMissing: true`. If the world copy is also missing, fail permanently and name the world path.
+
+This package supplies the hash and copy list. minecraft-session owns the world-copy comparison.
+
+Until copy finishes, this package keeps the source folder readable. After copy, later source-folder edits do not change the live world. This package does not delete or rewrite a pack folder unless the caller asked `writeBiomePack` to write that same destination, in which case this package owns the wait.
+
+### Timing, concurrency, errors
+
+Same bounds as other readers: inspection within 15 seconds; in-flight write wait up to 30 seconds then `write-wait-timeout`; `io-busy` retried with time-bounded backoff. A start already accepted stays accepted during that wait. Sandbox cleanup never deletes a caller-chosen pack folder and never rejects inspection.
+
+Permanent codes: `pack-folder-missing`, `version-mismatch`, `unreadable-pack`, `unreadable-json`, `pack-mcmeta-missing`, `biome-not-found`, `missing-feature`, `missing-reference`, `write-incomplete` after the wait bound, `no-biome-files`, `not-a-datapack`, `requires-loader`, `vanilla-generation-source-missing`, `path-outside-pack`, `permission-denied`.
+
+Transient codes: `io-busy`, `write-wait-timeout`. If a write is still in flight when inspection starts, start stays accepted; inspection waits rather than failing immediately with `write-incomplete`. After the writer finishes, inspection runs on the completed folder. If the write ends incomplete, `write-incomplete` names files that landed and files that did not.
+
+### Testing hooks
+
+Same fixtures and headless `demo-agent inspect` as chunk-sampler, plus:
+
+- inspect of a byte-identical copy of `complete-hill-pack` returns the same hash and file list;
+- inspect of `vanilla:26.4.1` when the local game files exist;
+- copy list includes `pack.mcmeta` and every worldgen file needed to enable the pack.
+
+### Rejected
+
+- minecraft-session calling `writeBiomePack`.
+- Waiting for `pack-written` before start.
+- Embedding this package’s Isolation Demo or Vanilla Biome Card.
+- Treating Minecraft’s later datapack log as the first named failure.
+- Disk-load of the source folder in place as the first path. Copy-into-world is the accepted path so a later rewrite cannot silently change a saved world.
+
+### Tradeoffs
+
+Copy-into-world is a little more work at start. It keeps reopen, crash recovery, and spectator flight on the files Minecraft actually loaded.
+
+`generationSource: experiment-snapshot` is returned when the caller passes `sourceHint: "experiment-snapshot"`. Otherwise a snapshot folder inspects as `custom-pack`. minecraft-session or Minecraft Lab already knows when the path came from the store.
+
+### Open questions
+
+None that block Phase 06. Exact worldgen paths follow the 26.4.1 data generator.

@@ -11,12 +11,15 @@ In this project a **biome** is the whole place: hills, colors, weather, surface,
 These names are planning contracts from the slice-up plan.
 
 - `listVanillaBiomes(minecraftVersion, packFolder)` returns biome names and short labels.
-- `readVanillaBiome(minecraftVersion, biomeName, packFolder)` returns a Vanilla Biome Card for the whole biome.
-- `writeBiomePack(minecraftVersion, packFolder, biomeIdea, optionalBaseBiome)` returns Biome Pack files and guess notes.
-- `explainBiomePack(minecraftVersion, biomeName, packFolder)` returns which files contribute hills, colors, placement, surface, features, and geometry.
+- `readVanillaBiome(minecraftVersion, biomeName, packFolder)` returns a Vanilla Biome Card for the whole biome, including custom pack folders.
+- `writeBiomePack(...)` returns Biome Pack files and guess notes. Optional destination biome name and namespace are accepted.
+- `explainBiomePack(minecraftVersion, packFolder, optionalBiomeName)` returns which files contribute hills, colors, placement, surface, features, and geometry.
+- `inspectPack(minecraftVersion, packFolder, optionalBiomeName)` is the shared pack-folder inspection for generation, session start, snapshot save, and launch.
 - `readPackFile(minecraftVersion, packFolder, relativePath)` returns one contributing file’s contents and role.
+- `getVanillaCacheStatus(minecraftVersion)` reports whether the local vanilla cache is present.
+- `getVanillaGenerationSource(minecraftVersion)` returns the vanilla generation token `vanilla:<version>`.
 
-Every call returns a result object. Failures are `permanent` or `transient` and name the version, folder, and biome when known.
+Every call returns a result object. Failures are `permanent` or `transient` and name the version, folder, and biome when known. First implementation targets Minecraft Java Edition 26.4.1. Customer responses live in `customers/*.md`.
 
 ## Customers
 
@@ -35,6 +38,7 @@ Package-local desktop web page. Launch planning command:
 
 ```sh
 make -C packages/lib/worldgen-files demo
+make -C packages/lib/worldgen-files demo-agent
 ```
 
 Focus inputs: Minecraft version, pack folder, biome name, biome idea, base biome. Reads default to real read-only vanilla data. Writes default to a sandbox folder. Real, sample, and sandbox data are labeled on the page.

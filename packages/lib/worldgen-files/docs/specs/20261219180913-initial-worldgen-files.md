@@ -5,7 +5,9 @@ Product: packages/lib/worldgen-files
 
 # worldgen-files
 
-Phase 03 product spec. Names below are planning names from `docs/SLICE-UP-plan.md`, not frozen implementation syntax. Leave this spec unresolved until Phase 06 builds and validates the package.
+Phase 03 product spec, updated in Phase 05 after customer requests. Names below are the producer contract for Phase 06. Leave this spec unresolved until Phase 06 builds and validates the package.
+
+Phase 05 froze one shared pack-folder inspection, `inspectPack`, for generation, session start, snapshot save, and Minecraft Lab launch. Targeted first-implementation release: Minecraft Java Edition **26.4.1**, data pack format **129.0**.
 
 ## Product kind and data ownership
 
@@ -56,16 +58,20 @@ Planning operation names:
 - `writeBiomePack`
 - `explainBiomePack`
 - `readPackFile` (supporting read of one file’s contents and role)
+- `inspectPack` (shared pack-folder inspection; planning aliases: `inspectPackForGeneration`, `inspectPackForSession`, `inventoryPackForSnapshot`, `inspectPackForLaunch`)
+- `getVanillaCacheStatus`
+- `getVanillaGenerationSource`
 
 ## Product goals
 
 1. Let a caller list the biomes in a pack folder for a Minecraft version.
-2. Let a caller read one biome as a whole place: hills, colors, weather, surface, vegetation, features, carvers, spawn settings, 3D geometry, placement, and the files that produce that land.
+2. Let a caller read one biome as a whole place: hills, colors, weather, surface, vegetation, features, carvers, spawn settings, 3D geometry, placement, and the files that produce that land. This read works on the vanilla cache and on a custom pack folder.
 3. Let a caller turn a Biome Idea into a Biome Pack the current targeted game can load, with guess notes in ordinary language.
 4. Let a caller explain an existing pack: which files contribute hills, colors, placement, surface, features, and geometry, and which referenced ids are missing.
-5. Serve Fast Preview Lab, Minecraft Lab, chunk-sampler, minecraft-session, experiment-store, and the Isolation Demo through the same public functions.
-6. Make pack files and biome cards inspectable without a browser, so an AI helper can read a biome, write a pack, explain the files, and retry without a UI.
-7. Keep the founder’s meaning of biome intact: the land and its generation belong to the biome, together with colors and the biome file.
+5. Let a caller inspect a pack folder with an optional biome name and learn whether generation, session start, snapshot save, and launch can proceed, including pack hash and the copy list.
+6. Serve Fast Preview Lab, Minecraft Lab, chunk-sampler, minecraft-session, experiment-store, and the Isolation Demo through the same public functions.
+7. Make pack files and biome cards inspectable without a browser, so an AI helper can read a biome, write a pack, explain the files, and retry without a UI.
+8. Keep the founder’s meaning of biome intact: the land and its generation belong to the biome, together with colors and the biome file.
 
 ## Boundaries
 
@@ -91,9 +97,17 @@ This package does not:
 
 Import path for planning: `packages/lib/worldgen-files`.
 
-Callers import the package and invoke the functions below. The Isolation Demo calls those same functions. An agent uses the same functions with the same inputs and outputs.
+Callers import the package from `packages/lib/worldgen-files` and invoke the functions below. The Isolation Demo calls those same functions. An agent uses the same functions with the same inputs and outputs. Phase 06 adds the package entry that exports these names.
 
-Every function takes an explicit `minecraftVersion` and `packFolder`. The package does not hide a global “current biome.” Callers may read concurrently. Writes to the same destination folder are queued by this package.
+Every function takes an explicit `minecraftVersion`. Reads take `packFolder`. The package does not hide a global “current biome.” Callers may read concurrently. Writes to the same destination folder are queued by this package.
+
+Targeted first-implementation release is **26.4.1**. `writeBiomePack` writes `pack.mcmeta` with `min_format` and `max_format` `[129, 0]`. A pack whose format does not match `minecraftVersion` fails with `version-mismatch`. Phase 06 copies worldgen schemas from that release’s vanilla data generator.
+
+`readVanillaBiome` keeps that name and accepts a custom pack folder as well as the vanilla cache.
+
+`explainBiomePack(minecraftVersion, packFolder, biomeName?)` accepts an omitted biome name when the pack contains one custom biome. If the name is omitted and the pack has several biomes, the result includes the biome list and either explains the pack as a folder or fails with `biome-name-required`.
+
+`inspectPack(minecraftVersion, packFolder, biomeName?)` is the shared pack-folder inspection. `biomeName` is optional. Generation, session start, snapshot inventory, and Minecraft Lab launch all call this one function.
 
 ### Input and output shapes
 
@@ -145,6 +159,30 @@ Every function takes an explicit `minecraftVersion` and `packFolder`. The packag
 - `contents`: full file text
 - `failure`: empty on success
 
+**PackInspection** (returned by `inspectPack`)
+
+- `ok`, `readable`, `loadable`
+- `completeForGenerator`, `completeForSession`, `completeForLaunch` — one shared completeness check in this slice: `pack.mcmeta`, matching pack format, and the worldgen files the pack claims
+- `minecraftVersion`, `packFolder`, `packFormat` as `{ major, minor }`
+- `packContentHash`
+- `generationSource`: `custom-pack`, `vanilla-datapack`, `fixture-pack`, or a caller `sourceHint` such as `experiment-snapshot`
+- `namespace`, `biomes` / `biomeNames`, `biomeName` when known
+- `files`: authoritative copy list including `pack.mcmeta`, each with `path`, `kind`, `role`, `byteLength`, `sha256`
+- `missingReferences`, `incompleteWrite`, `waitedForWrite`
+- `writeState`: `complete` or `write-incomplete`
+- `packMcmetaPresent`
+- `hillsChangeGeneration`: true when the pack overrides noise settings or density functions
+- `suggestedWorldDatapackName`
+- `failure`
+
+**VanillaCacheStatus**
+
+- `present`, `cachePath`, `minecraftVersion`, `failure`
+
+**VanillaGenerationSource**
+
+- `ok`, `packFolder` token `vanilla:<minecraftVersion>`, `generationSource: vanilla-datapack`, `minecraftVersion`, `failure`
+
 ### Failure result
 
 Every function returns a result object. A thrown exception is not the customer contract.
@@ -152,7 +190,7 @@ Every function returns a result object. A thrown exception is not the customer c
 Failure fields:
 
 - `kind`: `permanent` or `transient`
-- `code`: machine-readable, such as `pack-folder-missing`, `vanilla-cache-missing`, `biome-not-found`, `version-mismatch`, `idea-empty`, `missing-feature`, `destination-read-only`, `write-incomplete`, `io-busy`
+- `code`: machine-readable. Permanent codes include `pack-folder-missing`, `vanilla-cache-missing`, `vanilla-generation-source-missing`, `biome-not-found`, `biome-name-required`, `version-mismatch`, `idea-empty`, `missing-feature`, `missing-reference`, `destination-read-only`, `write-incomplete`, `unreadable-pack`, `unreadable-json`, `pack-mcmeta-missing`, `no-biome-files`, `not-a-datapack`, `requires-loader`, `path-outside-pack`, `permission-denied`. Transient codes include `io-busy` and `write-wait-timeout`.
 - `message`: plain-language sentence
 - `minecraftVersion`, `packFolder`, `biomeName` when known
 - `path` when a specific file failed
@@ -168,23 +206,34 @@ The package never drops a write to simplify its own work. Background cleanup of 
 | --- | --- | --- | --- | --- | --- |
 | `listVanillaBiomes` | `fast-preview-lab`, Isolation Demo, `minecraft-lab` when showing biomes in a pack, `chunk-sampler` when checking a pack has biomes | `minecraftVersion`, `packFolder` | list of `BiomeListEntry` | reads the chosen pack folder or vanilla cache; writes nothing | permanent: folder missing, cache missing, unreadable files, version mismatch. transient: filesystem busy, retried by this package |
 | `readVanillaBiome` | `fast-preview-lab`, Isolation Demo | `minecraftVersion`, `biomeName`, `packFolder` | `VanillaBiomeCard` for the whole biome | reads biome file and the noise, density, material, feature, and placement files that make that place; writes nothing | permanent: biome not found, folder missing, unreadable biome file. Card may still return with `unknowns` filled when a side file is missing, and names that file |
-| `writeBiomePack` | `fast-preview-lab`, Isolation Demo | `minecraftVersion`, `packFolder` (destination), `biomeIdea`, optional `baseBiome`, optional `namespace` | `BiomePackResult` with pack files and guess notes | writes the caller-chosen destination folder. Default Isolation Demo destination is the sandbox. Vanilla cache is read-only and rejected as a destination | permanent: empty idea, destination missing or read-only, missing referenced feature named, idea cannot be turned into a loadable pack. transient: filesystem busy, retried. Incomplete write reports which files were written and which were not |
-| `explainBiomePack` | `fast-preview-lab`, Isolation Demo, `minecraft-lab`, `minecraft-session`, `chunk-sampler`, `experiment-store` when attaching a pack snapshot | `minecraftVersion`, `biomeName`, `packFolder` | `PackExplanation` | reads the chosen pack folder; writes nothing | permanent: folder missing, biome not in pack, unreadable JSON. Missing referenced feature is named; `loadable` is false |
-| `readPackFile` | Isolation Demo, `fast-preview-lab` Files strip, `experiment-store` when copying a snapshot file list | `minecraftVersion`, `packFolder`, `relativePath` | `PackFileContents` | reads one file under the pack folder; writes nothing | permanent: path outside the pack, file missing, unreadable |
+| `writeBiomePack` | `fast-preview-lab`, Isolation Demo | `minecraftVersion`, `packFolder` (destination), `biomeIdea`, optional `biomeName`, optional `baseBiome`, optional `namespace` | `BiomePackResult` with pack files, guess notes, and `packContentHash` | writes the caller-chosen destination folder. Default Isolation Demo destination is the sandbox. Vanilla cache is read-only and rejected as a destination | permanent: empty idea, destination missing or read-only, missing referenced feature named, idea cannot be turned into a loadable pack. transient: filesystem busy, retried. Incomplete write reports which files were written and which were not |
+| `explainBiomePack` | `fast-preview-lab`, Isolation Demo, `minecraft-lab`, `minecraft-session`, `chunk-sampler`, `experiment-store` when attaching a pack snapshot | `minecraftVersion`, `packFolder`, optional `biomeName` | `PackExplanation` | reads the chosen pack folder; writes nothing | permanent: folder missing, biome not in pack, `biome-name-required` on a multi-biome pack with no name, unreadable JSON. Missing referenced feature is named; `loadable` is false |
+| `readPackFile` | Isolation Demo, `fast-preview-lab` Files strip, `experiment-store` when copying a snapshot file list, other customers after a named failure | `minecraftVersion`, `packFolder`, `relativePath` | `PackFileContents` | reads one file under the pack folder; writes nothing | permanent: path outside the pack, file missing, unreadable |
+| `inspectPack` | `chunk-sampler`, `minecraft-session`, `experiment-store`, `minecraft-lab`, `fast-preview-lab` Preview / Sweep / reopen, Isolation Demo | `minecraftVersion`, `packFolder`, optional `biomeName`, optional `sourceHint` | `PackInspection` | reads the chosen pack folder or vanilla generation token; writes nothing | permanent: folder missing, not a datapack, version mismatch, write-incomplete after wait, missing references with `loadable` false. transient: `io-busy`, `write-wait-timeout` |
+| `getVanillaCacheStatus` | `fast-preview-lab` Setup, Isolation Demo | `minecraftVersion` | `VanillaCacheStatus` | reads whether the local vanilla cache exists; writes nothing | permanent setup: cache missing, with version and expected path |
+| `getVanillaGenerationSource` | `chunk-sampler`, `minecraft-session`, `minecraft-lab` | `minecraftVersion` | `VanillaGenerationSource` | names the vanilla generation / session token; writes nothing | permanent: `vanilla-generation-source-missing` |
 
-`readPackFile` is a supporting read so customers can show one contributing file without re-parsing the pack. The four slice-up operations remain the main jobs.
+`readPackFile` is a supporting read so customers can show one contributing file without re-parsing the pack. `inspectPack` is the required preflight for generation, session start, snapshot save, and Minecraft Lab launch. The four slice-up operations remain the founder-facing jobs.
 
 ### Concrete operation sentences
 
-- `listVanillaBiomes("1.21.x", vanillaCacheFolder)` returns biome names and short labels from that cache.
-- `readVanillaBiome("1.21.x", "minecraft:windswept_hills", vanillaCacheFolder)` returns a Vanilla Biome Card covering hills, colors, geometry, generation, and the files that produce them.
-- `writeBiomePack("1.21.x", sandboxFolder, "hills a bit steeper and closer than vanilla hills, grass on top.", "minecraft:windswept_hills")` returns the written Biome Pack files and guess notes.
-- `explainBiomePack("1.21.x", "workshop:steep_hills", sandboxFolder)` returns which files contribute hills, colors, placement, surface, features, and geometry.
-- `readPackFile("1.21.x", sandboxFolder, "data/workshop/worldgen/density_function/steep_hills.json")` returns that file’s contents and its geometry role.
+- `listVanillaBiomes("26.4.1", vanillaCacheFolder)` returns biome names and short labels from that cache.
+- `readVanillaBiome("26.4.1", "minecraft:windswept_hills", vanillaCacheFolder)` returns a Vanilla Biome Card covering hills, colors, geometry, generation, and the files that produce them.
+- `writeBiomePack` with version `26.4.1`, the sandbox folder, idea “hills a bit steeper and closer than vanilla hills, grass on top.”, and base `minecraft:windswept_hills` returns the written Biome Pack files and guess notes.
+- `explainBiomePack("26.4.1", sandboxFolder, "workshop:steep_hills")` returns which files contribute hills, colors, placement, surface, features, and geometry.
+- `readPackFile("26.4.1", sandboxFolder, "data/workshop/worldgen/density_function/steep_hills.json")` returns that file’s contents and its geometry role.
+- `inspectPack("26.4.1", sandboxFolder)` returns loadable, completeness flags, biomes, copy list, and `packContentHash` with no biome name required.
+- `getVanillaGenerationSource("26.4.1")` returns pack folder token `vanilla:26.4.1` for generation and session start with no overlay pack.
+
+The earlier `"1.21.x"` examples in this spec are historical planning strings. Phase 06 uses `26.4.1` unless the local cache records another installed targeted release.
 
 ### writeBiomePack behavior
 
 `writeBiomePack` turns a Biome Idea into pack files. Fast Preview Lab owns the founder-facing guess-and-check loop. This package owns the file write.
+
+Preferred input object: `minecraftVersion`, destination `packFolder`, required non-empty `biomeIdea`, optional destination `biomeName`, optional `namespace` (default `workshop`), optional `baseBiome`. If `biomeName` is omitted, this package derives a namespaced id and returns the id that was written.
+
+Completed writes return `namespace`, `packContentHash`, and `waitedBecause` when the write was queued behind an earlier write to the same folder.
 
 First implementation guess, in order:
 
@@ -205,9 +254,14 @@ The destination folder is created if the parent exists and the destination is wr
 
 - Reads may run at the same time.
 - Writes to one destination folder are queued by this package in arrival order.
-- A read of a folder that is being written waits for that write to finish or returns the last complete pack, and says which it did. The package owns this wait. Callers are not told to serialize.
-- Sandbox cleanup never rejects a list, read, write, or explain call, and never deletes a caller-chosen destination folder.
-- A missing vanilla cache is a reported setup problem: code `vanilla-cache-missing`, with the version and expected folder named.
+- A read of a folder that is being written waits for that write to finish or returns the last complete pack, and says which it did. The wait bound is 30 seconds. After that bound the call returns transient `write-wait-timeout` with the folder named. The package owns this wait. Callers are not told to serialize.
+- Ordinary list, read, inspect, explain, and read-file calls return within 15 seconds including time-bounded IO retries. Writes may take up to 30 seconds.
+- Transient `io-busy` is retried with backoff bounded by those same times.
+- Sandbox cleanup never rejects a list, read, write, inspect, or explain call, and never deletes a caller-chosen destination folder.
+- A missing vanilla cache is a reported setup problem: code `vanilla-cache-missing`, with the version and expected folder named. A self-contained custom pack whose referenced ids all live inside the pack does not need that cache.
+- The vanilla card cache is a read extract. It is not a legal generation, session, or launch `packFolder`. Vanilla generation and launch use `getVanillaGenerationSource`, which returns token `vanilla:<minecraftVersion>`.
+- Hash only a completed pack. Algorithm: SHA-256 over UTF-8 `minecraftVersion`, a newline, then for each copy-list file sorted by relative path: path, NUL, lowercase hex SHA-256 of the file bytes, newline. Same files and version produce the same hash.
+- Events carry sequence numbers starting at 1. A gap names the missing range. The function return value remains the source of truth.
 
 ## Normal product screens
 
@@ -230,7 +284,9 @@ This project is a desktop Minecraft Java workshop, not an iOS app. The Isolation
 | Device / viewport | Desktop browser, 1280×800 or larger. Layout stays usable down to 1024 px wide |
 | Orientation | Landscape / desktop. Portrait phone layout is out of scope |
 | Launch command | `make -C packages/lib/worldgen-files demo` |
-| Headless companion | The same operations are callable from a package-local command or language API. Pack files and biome cards are the agent-readable output. No PNG is required |
+| Agent command | `make -C packages/lib/worldgen-files demo-agent` |
+| First URL | `http://127.0.0.1:8766/` unless that port is taken |
+| Headless companion | The same operations are callable from `demo-agent` or the language API. Pack files and biome cards are the agent-readable output. No PNG is required |
 
 The demo calls the public package functions. It does not reimplement pack reading or writing.
 
@@ -285,7 +341,11 @@ A thin status line shows version, pack folder, and biome name.
 - Clicking a file chip opens the File Role panel and highlights the matching card section.
 - **Write pack** calls `writeBiomePack` into the sandbox or the chosen real write folder. Pack Result fills with written files and guess notes. The banner stays `SANDBOX WRITE` unless the operator switched the destination to a real folder, in which case the banner reads `REAL WRITE`.
 - **Explain pack** calls `explainBiomePack` on Pack Result’s folder, or on the current Pack folder if Pack Result is empty. Each file gets a role label. A missing reference is named and the write stays marked failed.
+- **Inspect pack** calls `inspectPack` on the current Pack folder or Pack Result folder, with biome name optional. Pack Result shows loadable, completeness, hash, missing references, and `waitedForWrite`.
+- **Use as pack folder** copies the current Write destination into Pack folder, then reloads the list.
 - **Clear** empties the Idea Bench and Pack Result. The vanilla card stays.
+- **Reset** restores safe defaults and clears session panels. Sandbox files stay on disk. **Clear sandbox** is a separate labeled action.
+- Diagnostics **SIMULATION** controls prove named failures without changing the vanilla cache.
 
 **Click-through tour**
 
@@ -320,16 +380,40 @@ An agent can set the same focus inputs, call the same functions, and read the bi
 
 ## Customer assumptions
 
-Until Phase 04 writes the customer-request sections, this package assumes:
+Phase 04 customer requests and Phase 05 producer responses are recorded in `customers/*.md`. This package now assumes:
 
-- **Isolation Demo** wants to operate every public function with real vanilla data by default, sandbox writes, and inspectable cards and files.
-- **fast-preview-lab** imports this package and uses it on Vanilla Biomes and New Idea: list, read, write, explain, and show one file.
-- **minecraft-lab** receives a pack folder from a saved experiment or from the founder, and may call `explainBiomePack` to confirm the pack names a biome and is loadable. It does not author ideas.
-- **minecraft-session** is given a pack folder by Minecraft Lab or its own Isolation Demo. It may call `explainBiomePack` before start, and needs a stable on-disk pack layout.
-- **chunk-sampler** is given a pack folder to generate from. It may call `explainBiomePack` to refuse an unloadable pack before generation, and it reads pack files from disk.
-- **experiment-store** copies pack snapshots that this package wrote. It may call `readPackFile` or `explainBiomePack` while saving a snapshot. The store remains the durable authority.
+- **Isolation Demo** launches `demo` and `demo-agent`, operates every public function including `inspectPack`, defaults to real read-only vanilla data and sandbox writes, and can run labeled failure simulations.
+- **fast-preview-lab** imports this package in-process. It lists and cards vanilla and custom packs, writes with optional biome name and namespace, explains and inspects, and uses `getVanillaCacheStatus` on Setup. Preview and Sweep preflight with `inspectPack`.
+- **minecraft-lab** inspects a pack folder before Start is enabled, with biome name optional. It does not author ideas and does not receive a hidden default pack.
+- **minecraft-session** requires `inspectPack` before start, copies the returned file list into the world, and records `packContentHash`. Vanilla start uses token `vanilla:<version>`.
+- **chunk-sampler** requires `inspectPack` before generate and sweep. It records `packContentHash`. Vanilla generation uses the same token. The vanilla card cache is not a generation pack folder.
+- **experiment-store** inventories a pack folder with `inspectPack` and no required biome name, then copies the returned file list. A complete unloadable pack may still be saved with `loadable: false`. An incomplete write is not saved as a finished snapshot.
 
 No customer is required to serialize calls. No customer is required to launch Fast Preview Lab to use this package.
+
+Shared pack layout Minecraft and the generator load:
+
+```text
+<packFolder>/
+  pack.mcmeta
+  data/<namespace>/worldgen/biome/...
+  data/<namespace>/worldgen/density_function/...
+  data/<namespace>/worldgen/noise/...
+  data/<namespace>/worldgen/noise_settings/...
+  data/<namespace>/worldgen/placed_feature/...
+  data/<namespace>/worldgen/configured_feature/...
+```
+
+A biome-file-only overlay can be complete and loadable. Generated hills change only when noise settings or density functions are overridden.
+
+Fixtures this package owns, JSON and `pack.mcmeta` only:
+
+- `fixtures/complete-hill-pack/`
+- `fixtures/unloadable-missing-feature/`
+- `fixtures/write-incomplete/`
+- `fixtures/version-mismatch/`
+
+A fixture pack includes marker file `.worldgen-files-fixture` so `inspectPack` can return `generationSource: fixture-pack`.
 
 ## Event and telemetry expectations
 
@@ -343,6 +427,9 @@ No customer is required to serialize calls. No customer is required to launch Fa
 | `pack-write-failed` | `writeBiomePack` finished with `ok: false` | version, pack folder, biome name, failure code, missing references |
 | `pack-explained` | `explainBiomePack` finished | version, pack folder, biome name, loadable |
 | `pack-file-read` | `readPackFile` finished | pack folder, relative path |
+| `pack-inspected` | `inspectPack` finished | version, pack folder, biome name if any, loadable, completeForGenerator, packContentHash |
+
+Every event carries a sequence number starting at 1.
 
 Events are notifications. The function return value remains the source of truth. A missed event must not hide a completed write: the caller still has the result object, and a later `explainBiomePack` can re-read the folder.
 
@@ -374,18 +461,23 @@ If the pack is unloadable, `writeBiomePack` returns failure with the missing ids
 Phase 06 must prove:
 
 1. `listVanillaBiomes` on a real local vanilla cache returns `minecraft:plains` and `minecraft:windswept_hills` with labels.
-2. `readVanillaBiome(..., "minecraft:windswept_hills", ...)` returns a card whose whole-place text covers hills, colors, surface, features, and geometry, and whose files include the biome file and at least one density or noise file.
-3. `writeBiomePack` with the hill idea writes a pack folder containing `pack.mcmeta` and a biome file, and returns guess notes.
+2. `readVanillaBiome(..., "minecraft:windswept_hills", ...)` returns a card whose whole-place text covers hills, colors, surface, features, and geometry, and whose files include the biome file and at least one density or noise file. The same read works on a custom pack folder.
+3. `writeBiomePack` with the hill idea writes a pack folder containing `pack.mcmeta` with format 129.0 and a biome file, and returns guess notes, `biomeName`, and `packContentHash`.
 4. `explainBiomePack` on that folder labels hills or geometry, surface, and features.
-5. A pack that references a missing feature fails with that id named.
-6. `writeBiomePack` into the vanilla cache folder fails with `destination-read-only`.
-7. Two overlapping writes to the same sandbox folder both complete; the second result is the later idea. The caller did not serialize.
-8. A missing pack folder returns `pack-folder-missing` with the path named.
-9. `make -C packages/lib/worldgen-files demo` serves the Workbench and Diagnostics tabs, with the REAL / SAMPLE / SANDBOX banner visible.
-10. An agent-style script can call list, read, write, and explain with no browser and print the card and pack file list.
-11. No Minecraft jar, asset, or extracted vanilla dump is committed.
+5. `inspectPack` on that folder with no biome name returns `completeForGenerator: true`, a copy list that includes `pack.mcmeta`, and a stable `packContentHash`.
+6. A pack that references a missing feature fails with that id named. A complete unloadable fixture may still be inventoried.
+7. `writeBiomePack` into the vanilla cache folder fails with `destination-read-only`.
+8. Two overlapping writes to the same sandbox folder both complete; the second result is the later idea. The caller did not serialize.
+9. A missing pack folder returns `pack-folder-missing` with the path named.
+10. `getVanillaGenerationSource` returns token `vanilla:26.4.1` when local game files exist, and `vanilla-generation-source-missing` when they do not. Inspecting the vanilla card cache as a generation folder returns `not-a-datapack` or names that the cache is not a generation source.
+11. `make -C packages/lib/worldgen-files demo` serves the Workbench and Diagnostics tabs, with the REAL / SAMPLE / SANDBOX banner visible.
+12. `demo-agent` can call list, read, write, explain, inspect, and read-file with no browser and print the card, inspection JSON, and pack file list.
+13. Two inspections of `fixtures/complete-hill-pack` return the same hash. A rewrite returns a new hash.
+14. Concurrent inspections of one completed fixture both succeed.
+15. Inspection during a write waits or returns the completed pack, without caller serialization.
+16. No Minecraft jar, asset, or extracted vanilla dump is committed.
 
-Tests against fakes are not enough for items 1–4 and 9–10. Those use real local vanilla data when the cache exists, or record a setup skip that names the missing cache. Concurrency item 7 runs against the real package write path.
+Tests against fakes are not enough for items 1–5 and 10–12. Those use real local vanilla data when the cache exists, or record a setup skip that names the missing cache. Concurrency items 8, 14, and 15 run against the real package write and inspect paths.
 
 ## First implementation checklist
 
@@ -394,13 +486,16 @@ Tests against fakes are not enough for items 1–4 and 9–10. Those use real lo
 - [ ] Implement `listVanillaBiomes` from `data/<namespace>/worldgen/biome/*.json`.
 - [ ] Implement `readVanillaBiome` and build the Vanilla Biome Card, including contributing files.
 - [ ] Implement `readPackFile` with path containment under the pack folder.
-- [ ] Implement `explainBiomePack` with role labels and missing-reference detection.
-- [ ] Implement `writeBiomePack` for the first hill-idea phrases, guess notes, and uninterpreted wording.
+- [ ] Implement `explainBiomePack` with optional biome name, role labels, and missing-reference detection.
+- [ ] Implement `inspectPack` as the shared pack-folder inspection, including hash, copy list, completeness flags, and wait-for-write.
+- [ ] Implement `getVanillaCacheStatus` and `getVanillaGenerationSource`.
+- [ ] Implement `writeBiomePack` for the first hill-idea phrases, optional biome name and namespace, guess notes, and uninterpreted wording. Write 26.4.1 `pack.mcmeta` format 129.0.
 - [ ] Queue writes per destination folder; retry transient IO with time-bounded backoff.
-- [ ] Return structured permanent and transient failures.
-- [ ] Emit the external events listed above.
-- [ ] Add the Isolation Demo server, Workbench tab, Diagnostics tab, mode banner, and launch command `make -C packages/lib/worldgen-files demo`.
-- [ ] Add a headless command that runs the same operations and prints inspectable output.
+- [ ] Return structured permanent and transient failures, including the Phase 05 code list.
+- [ ] Emit the external events listed above, with sequence numbers starting at 1.
+- [ ] Add fixtures under `fixtures/` with no vanilla dumps.
+- [ ] Add the Isolation Demo server, Workbench tab, Diagnostics tab, mode banner, Inspect pack, Reset, simulations, and launch command `make -C packages/lib/worldgen-files demo`.
+- [ ] Add `make -C packages/lib/worldgen-files demo-agent` that runs the same operations and prints inspectable output.
 - [ ] Keep vanilla data, sandbox packs, and game files out of git.
 - [ ] Run the validation steps and record results in this spec’s Resolution section when implementation is complete.
 - [ ] Leave `Spec Status: unresolved` until that validation is done.

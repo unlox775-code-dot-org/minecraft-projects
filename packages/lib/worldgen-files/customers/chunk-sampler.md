@@ -337,4 +337,135 @@ Until those answers exist, chunk-sampler will treat a missing or unloadable pack
 
 ## 3. Producer response
 
-TODO: Phase 05 fills this section.
+This response is written from `packages/lib/worldgen-files` for `packages/lib/chunk-sampler`. Import is an in-process library. Events stay notifications. The function result and a later folder read remain the source of truth.
+
+### Accepted integration
+
+chunk-sampler imports `packages/lib/worldgen-files` and calls public functions in-process. Generation preflight is **required** on every generate and every sweep, including Isolation Demo fixture generates and agent generates.
+
+Exported preflight name, frozen for Phase 06:
+
+```text
+inspectPack(minecraftVersion, packFolder, biomeName?)
+```
+
+`inspectPackForGeneration` is a planning alias for this same function. `biomeName` may be omitted. When omitted, inspection covers the pack folder. When the pack contains exactly one custom biome, `biomeName` is filled on the result.
+
+`listVanillaBiomes` and `readPackFile` remain supporting reads. `writeBiomePack` and `readVanillaBiome` stay off the generate path.
+
+### `inspectPack` fields chunk-sampler keys on
+
+| Field | Producer answer |
+| --- | --- |
+| `ok` | Inspection finished with a usable answer. |
+| `loadable` | False when referenced ids are missing or files do not parse for this version. |
+| `completeForGenerator` | True only when the folder is a datapack Minecraft’s generator can load for this version: `pack.mcmeta`, matching pack format, and the worldgen files the pack claims. A single readable biome file is not enough. |
+| `minecraftVersion`, `packFolder` | Echo of the inputs. Vanilla generation echoes the token below. |
+| `packFormat` | `{ major, minor }` from `pack.mcmeta`. For the targeted release `26.4.1` that is `{ major: 129, minor: 0 }`. |
+| `packContentHash` | Hex SHA-256 of a completed pack. See hash rules. |
+| `generationSource` | `custom-pack`, `vanilla-datapack`, `fixture-pack`, or caller `sourceHint` such as `experiment-snapshot`. |
+| `biomes` | Namespaced ids present. Empty on a custom pack is `no-biome-files`. |
+| `biomeName` | Filled when the caller passed one, or when the pack contains exactly one custom biome. |
+| `files` | Authoritative copy list: `pack.mcmeta` plus every file Minecraft needs, each with `path`, `kind`, `role`, `byteLength`, `sha256`. |
+| `missingReferences` | Ids the pack names that are not present. |
+| `incompleteWrite` | True when the folder is still `write-incomplete`. |
+| `waitedForWrite` | True when this call waited for an in-flight write to the same folder, then inspected the completed pack. |
+| `hillsChangeGeneration` | True when the pack overrides noise settings or density functions. A biome-file-only overlay can still be `completeForGenerator: true` and leave vanilla hills. |
+| `failure` | Empty on success. |
+
+`completeForGenerator`, `completeForSession`, and `completeForLaunch` share one completeness check in this slice. chunk-sampler keys on `completeForGenerator`.
+
+### Pack folder kinds
+
+1. **Custom Biome Pack** written by `writeBiomePack`. Main Fast Preview Lab path.
+2. **Vanilla generation source.** The vanilla card cache is a read extract and is **not** a legal generation `packFolder`. Call `getVanillaGenerationSource(minecraftVersion)`. On success it returns `packFolder: "vanilla:<minecraftVersion>"` and `generationSource: "vanilla-datapack"`. Pass that token to `inspectPack` and to `generateBlockVolume`. Generation uses the game’s own vanilla data with no overlay pack. Missing game files or cache: `vanilla-generation-source-missing`, naming version and expected folder.
+3. **Fixture pack.** A folder datapack that includes the marker file `.worldgen-files-fixture` inspects as `generationSource: "fixture-pack"`. chunk-sampler may keep its SAMPLE DATA files in its own package if they follow the layout below.
+4. **Any other datapack folder the operator names.** Inspection reports completeness. This package does not invent a replacement pack.
+
+### Frozen generation layout
+
+```text
+<packFolder>/
+  pack.mcmeta
+  data/<namespace>/worldgen/biome/...
+  data/<namespace>/worldgen/density_function/...
+  data/<namespace>/worldgen/noise/...
+  data/<namespace>/worldgen/noise_settings/...
+  data/<namespace>/worldgen/placed_feature/...
+  data/<namespace>/worldgen/configured_feature/...
+  data/<namespace>/worldgen/world_preset/ or dimension / biome_source files the targeted release needs
+```
+
+Targeted release for first implementation: Minecraft Java Edition **26.4.1**. Data pack format **129.0**. `writeBiomePack` writes:
+
+```json
+{
+  "pack": {
+    "description": "Workshop biome pack",
+    "min_format": [129, 0],
+    "max_format": [129, 0]
+  }
+}
+```
+
+A mismatch with `minecraftVersion` returns `version-mismatch`. Default namespace is `workshop`. A custom pack may also override vanilla ids under `minecraft` when the idea needs that overlay. Generated hills change only when noise settings or density functions are overridden. A successful `writeBiomePack` leaves this layout complete, or returns `ok: false` with missing ids named and files left inspectable.
+
+Phase 06 copies worldgen schemas and any renamed folders from the 26.4.1 vanilla data generator. If a path differs from the list above, that generator is the authority.
+
+### Hash rules
+
+Hash only a completed pack.
+
+Algorithm: SHA-256 over UTF-8 `minecraftVersion`, a newline, then for each file in the copy list sorted by relative path with `/`: the path, a NUL byte, the lowercase hex SHA-256 of the file bytes, and a newline. The result is lowercase hex.
+
+Same files and same version produce the same hash. A later `writeBiomePack` into the same folder produces a new hash. `packContentHash` is on `inspectPack`, on a completed `writeBiomePack`, and on `explainBiomePack`.
+
+### Timing, concurrency, errors
+
+- Ordinary inspection of a normal pack folder returns within **15 seconds**, including time-bounded IO retries. Typical packs return much sooner.
+- If a write to the same folder is in flight, this package waits up to **30 seconds**, then inspects the completed pack and sets `waitedForWrite: true`. After that bound it returns transient `write-wait-timeout` with the folder named.
+- Transient `io-busy` is retried by this package with backoff bounded by those same times. After the bound, chunk-sampler receives the named transient failure.
+- Concurrent reads of one completed folder are required. Callers do not serialize.
+- Sandbox cleanup never rejects inspection and never deletes a caller-chosen pack folder.
+- Reads see a complete pack or a named incomplete / missing failure.
+
+Permanent codes chunk-sampler should map: `pack-folder-missing`, `version-mismatch`, `unreadable-pack`, `unreadable-json`, `pack-mcmeta-missing`, `biome-not-found` (only when a biome name was passed), `missing-feature`, `missing-reference`, `write-incomplete`, `no-biome-files`, `not-a-datapack`, `vanilla-cache-missing`, `vanilla-generation-source-missing`, `path-outside-pack`, `permission-denied`, `requires-loader`.
+
+Transient codes: `io-busy`, `write-wait-timeout`.
+
+Generate from a folder whose `completeForGenerator` is false is refused. This package does not generate blocks.
+
+### Testing hooks worldgen-files owns
+
+Package-local fixtures, JSON and `pack.mcmeta` only, never vanilla dumps or jars:
+
+- `packages/lib/worldgen-files/fixtures/complete-hill-pack/`
+- `packages/lib/worldgen-files/fixtures/unloadable-missing-feature/`
+- `packages/lib/worldgen-files/fixtures/write-incomplete/`
+- `packages/lib/worldgen-files/fixtures/version-mismatch/`
+
+Headless:
+
+```sh
+make -C packages/lib/worldgen-files demo-agent ARGS="inspect --version 26.4.1 --pack <folder>"
+```
+
+A hill-idea `writeBiomePack` into a sandbox is also a loadable custom pack fixture Phase 06 can create at test time.
+
+### Rejected
+
+- Disk-only generation with Minecraft as the first named failure.
+- Waiting for `pack-written` before generate.
+- chunk-sampler calling `writeBiomePack`.
+- Treating the vanilla card cache path as a generation pack folder.
+- Asking callers to serialize with pack writes.
+
+### Tradeoffs
+
+One shared `inspectPack` replaces four customer-specific inspection names. Completeness flags stay on that one result so chunk-sampler, minecraft-session, and Minecraft Lab do not drift.
+
+A biome-file-only overlay is accepted as complete when it is a legal datapack. Hills then stay vanilla. `hillsChangeGeneration` reports that fact.
+
+### Open questions for later slices
+
+Worldgen folder names follow the 26.4.1 data generator. If Mojang renamed a folder in that release, Phase 06 uses the generator path and records it in the spec Resolution. That is an implementation lookup, not a customer-contract change.
